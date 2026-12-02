@@ -2861,6 +2861,19 @@ const TESTIMONIALS = [
 /* Valores da demonstração interativa */
 const demoState = { teams: 8, courts: 2, format: 'groups-knockout', duration: 45, interval: 15 };
 
+/* Quanto da barra fica preenchido para um valor (ex.: 50% no meio do caminho) */
+const rangeFill = (v, min, max) => `${((v - min) / (max - min)) * 100}%`;
+
+/* Controle deslizante da demonstração: rótulo, valor em destaque, barra preenchida até o valor e os limites embaixo */
+function demoRange(key, label, min, max) {
+  const v = demoState[key];
+  return `<div class="field range-field">
+            <div class="range-head"><label class="field-label" for="demo-${key}">${label}</label><span class="range-value tabular" id="demo-${key}-v" aria-hidden="true">${v}</span></div>
+            <input id="demo-${key}" class="range" type="range" min="${min}" max="${max}" value="${v}" data-demo="${key}" style="--fill:${rangeFill(v, min, max)}">
+            <div class="range-scale" aria-hidden="true"><span>${min}</span><span>${max}</span></div>
+          </div>`;
+}
+
 /* Roda o algoritmo de verdade com os valores da demonstração e desenha a linha do tempo das quadras */
 function demoOutputHtml() {
   const d = demoState;
@@ -2956,8 +2969,8 @@ function pageHome() {
       <p class="muted section-lede">Esta simulação usa o algoritmo real do ArenaManager. Cada bloco é uma partida em uma quadra; os blocos em lima são jogos de mata-mata.</p>
       <div class="builder-demo card">
         <div class="builder-demo-controls">
-          <div class="field"><label class="field-label" for="demo-teams">Equipes: <strong id="demo-teams-v">${demoState.teams}</strong></label><input id="demo-teams" type="range" min="4" max="20" value="${demoState.teams}" data-demo="teams"></div>
-          <div class="field"><label class="field-label" for="demo-courts">Quadras: <strong id="demo-courts-v">${demoState.courts}</strong></label><input id="demo-courts" type="range" min="1" max="6" value="${demoState.courts}" data-demo="courts"></div>
+          ${demoRange('teams', 'Equipes', 4, 20)}
+          ${demoRange('courts', 'Quadras', 1, 6)}
           ${field({ label: 'Formato', id: 'demo-format', kind: 'select', value: demoState.format, options: FORMATS.filter((f) => f.id !== 'custom-groups').map((f) => ({ value: f.id, label: f.name })), attrs: 'data-demo="format"' })}
           <div class="form-grid" style="grid-template-columns:1fr 1fr">
             ${field({ label: 'Duração (min)', id: 'demo-duration', type: 'number', value: demoState.duration, attrs: 'min="10" max="120" step="5" data-demo="duration"' })}
@@ -3011,8 +3024,11 @@ function pageHome() {
       if (!k) return;
       if (k === 'format') demoState.format = e.target.value;
       else demoState[k] = Math.max(k === 'interval' ? 0 : k === 'duration' ? 10 : 1, Number(e.target.value) || 0);
-      if (k === 'teams') $('#demo-teams-v').textContent = demoState.teams;
-      if (k === 'courts') $('#demo-courts-v').textContent = demoState.courts;
+      if (e.target.type === 'range') {
+        // atualiza o número em destaque e o preenchimento da barra
+        $(`#demo-${k}-v`).textContent = demoState[k];
+        e.target.style.setProperty('--fill', rangeFill(Number(e.target.value), Number(e.target.min), Number(e.target.max)));
+      }
       $('#demo-output').innerHTML = demoOutputHtml();
     });
     // carrossel
