@@ -1,19 +1,16 @@
 /*!
- * ArenaManager — app.js
- * Plataforma de criação e gerenciamento de campeonatos esportivos.
- * JavaScript puro (sem frameworks). Trabalho acadêmico de Engenharia de Software.
+ * ArenaManager · app.js
+ * Monta, organiza e acompanha campeonatos esportivos. JavaScript puro, sem bibliotecas.
+ * Todo o site é desenhado por este arquivo dentro do <div id="app"> do index.html.
  *
- * Organização deste arquivo:
- *   1. Ícones (desenhos da biblioteca Lucide, licença ISC — https://lucide.dev)
- *   2. Dados: modalidades, regras oficiais, paleta de cores
- *   3. Domínio (regras de negócio, sem interface): tempo, confrontos, agenda,
- *      planejador e sugestões, placar, classificação, andamento
- *   4. Validação das etapas do montador
- *   5. Interface: utilitários, armazenamento, contas, preferências, componentes
- *   6. Páginas: início, login/cadastro, painel, campeonatos, montador,
- *      campeonato (programação/resultados/classificação/chave/equipes),
- *      regras, acessibilidade, ajuda, contato
- *   7. Roteador e inicialização
+ * Organização:
+ *   1. Ícones e dados: modalidades, regras oficiais, formatos, contraste das cores
+ *   2. Domínio (regras de negócio, sem interface): tempo, confrontos, agenda,
+ *      planejador e sugestões, placar, classificação, andamento, validação das etapas
+ *   3. Interface: utilitários, armazenamento, contas, preferências, diálogos, componentes
+ *   4. Páginas: início, entrar/criar conta, painel, campeonatos, montador,
+ *      página do campeonato, regras, acessibilidade, ajuda, contato
+ *   5. Roteador e inicialização
  */
 (function () {
 'use strict';
@@ -21,82 +18,85 @@
 /* ======================================================================
  * ÍCONES
  * ====================================================================== */
+/* Desenhos dos ícones (biblioteca Lucide, licença ISC, https://lucide.dev).
+ * Cada ícone é uma lista separada por "|": o que começa com "<" é um elemento SVG pronto
+ * (círculo, retângulo, linha); o resto é o traçado (atributo d) de um <path>. */
 const ICONS = {
-  "menu": "<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>",
-  "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>",
-  "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>",
-  "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>",
-  "log-out": "<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>",
-  "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>",
-  "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>",
-  "keyboard": "<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>",
-  "shield-alert": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/>",
-  "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>",
-  "accessibility": "<circle cx=\"16\" cy=\"4\" r=\"1\"/><path d=\"m18 19 1-7-6 1\"/><path d=\"m5 8 3-3 5.5 3-2.36 3.5\"/><path d=\"M4.24 14.5a5 5 0 0 0 6.88 6\"/><path d=\"M13.76 17.5a5 5 0 0 0-6.88-6\"/>",
-  "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
-  "wand-sparkles": "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/><path d=\"m14 7 3 3\"/><path d=\"M5 6v4\"/><path d=\"M19 14v4\"/><path d=\"M10 2v2\"/><path d=\"M7 8H3\"/><path d=\"M21 16h-4\"/><path d=\"M11 3H9\"/>",
-  "calendar-clock": "<path d=\"M16 2v3\"/><path d=\"M17 15.5v1.7l1 .625\"/><path d=\"M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935\"/><path d=\"M3 9h9.873\"/><path d=\"M8 2v3\"/><circle cx=\"17\" cy=\"17\" r=\"5\"/>",
-  "trophy": "<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/>",
-  "file-down": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M12 18v-6\"/><path d=\"m9 15 3 3 3-3\"/>",
-  "gauge": "<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>",
-  "clock-3": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>",
-  "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>",
-  "arrow-left": "<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>",
-  "quote": "<path d=\"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/><path d=\"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/>",
-  "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>",
-  "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
-  "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
-  "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>",
-  "check": "<path d=\"M20 6 9 17l-5-5\"/>",
-  "circle-play": "<path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>",
-  "calendar-days": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
-  "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
-  "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>",
-  "activity": "<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>",
-  "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>",
-  "trash-2": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>",
-  "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>",
-  "search-x": "<path d=\"m13.5 8.5-5 5\"/><path d=\"m8.5 8.5 5 5\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>",
-  "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>",
-  "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>",
-  "circle-x": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>",
-  "upload": "<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>",
-  "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>",
-  "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>",
-  "shuffle": "<path d=\"m18 14 4 4-4 4\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>",
-  "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>",
-  "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>",
-  "calendar-range": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/><path d=\"M17 13h-6\"/><path d=\"M13 17H7\"/><path d=\"M7 13h.01\"/><path d=\"M17 17h.01\"/>",
-  "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>",
-  "git-branch": "<path d=\"M15 6a9 9 0 0 0-9 9V3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/>",
-  "file-spreadsheet": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>",
-  "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>",
-  "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>",
-  "crown": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>",
-  "medal": "<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/>",
-  "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>",
-  "settings-2": "<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>",
-  "external-link": "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>",
-  "calendar-check": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/>",
-  "contrast": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\"/>",
-  "focus": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/>",
-  "a-arrow-up": "<path d=\"m14 11 4-4 4 4\"/><path d=\"M18 16V7\"/><path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"/><path d=\"M3.304 13h6.392\"/>",
-  "a-arrow-down": "<path d=\"m14 12 4 4 4-4\"/><path d=\"M18 16V7\"/><path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"/><path d=\"M3.304 13h6.392\"/>",
-  "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>",
-  "send": "<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/>",
-  "compass": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>",
-  "circle-help": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>",
-  "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>",
-  "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>",
-  "calendar-x-2": "<path d=\"M16 2v3\"/><path d=\"m17 16 5 5\"/><path d=\"m17 21 5-5\"/><path d=\"M21 12V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h8\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/>",
-  "clipboard-pen": "<path d=\"M16 4h2a2 2 0 0 1 2 2v2\"/><path d=\"M21.34 15.664a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/><path d=\"M8 22H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/>",
-  "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>",
-  "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>",
-  "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
-  "log-in": "<path d=\"m10 17 5-5-5-5\"/><path d=\"M15 12H3\"/><path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/>",
-  "user-plus": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>",
-  "mail-check": "<path d=\"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/><path d=\"m16 19 2 2 4-4\"/>",
-  "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>",
+  menu: 'M4 5h16|M4 12h16|M4 19h16',
+  x: 'M18 6 6 18|m6 6 12 12',
+  moon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+  sun: '<circle cx="12" cy="12" r="4"/>|M12 2v2|M12 20v2|m4.93 4.93 1.41 1.41|m17.66 17.66 1.41 1.41|M2 12h2|M20 12h2|m6.34 17.66-1.41 1.41|m19.07 4.93-1.41 1.41',
+  'log-out': 'm16 17 5-5-5-5|M21 12H9|M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4',
+  'user-round': '<circle cx="12" cy="8" r="5"/>|M20 21a8 8 0 0 0-16 0',
+  plus: 'M5 12h14|M12 5v14',
+  keyboard: 'M10 8h.01|M12 12h.01|M14 8h.01|M16 12h.01|M18 8h.01|M6 8h.01|M7 16h10|M8 12h.01|<rect width="20" height="16" x="2" y="4" rx="2"/>',
+  'shield-alert': 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z|M12 8v4|M12 16h.01',
+  mail: 'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7|<rect x="2" y="4" width="20" height="16" rx="2"/>',
+  accessibility: '<circle cx="16" cy="4" r="1"/>|m18 19 1-7-6 1|m5 8 3-3 5.5 3-2.36 3.5|M4.24 14.5a5 5 0 0 0 6.88 6|M13.76 17.5a5 5 0 0 0-6.88-6',
+  'book-open': 'M12 5v16|M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z',
+  'wand-sparkles': 'm21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72|m14 7 3 3|M5 6v4|M19 14v4|M10 2v2|M7 8H3|M21 16h-4|M11 3H9',
+  'calendar-clock': 'M16 2v3|M17 15.5v1.7l1 .625|M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935|M3 9h9.873|M8 2v3|<circle cx="17" cy="17" r="5"/>',
+  trophy: 'M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2|M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2|M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3|M4 22h16|M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z|M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3',
+  'file-down': 'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z|M14 2v5a1 1 0 0 0 1 1h5|M12 18v-6|m9 15 3 3 3-3',
+  gauge: 'm12 14 4-4|M3.34 19a10 10 0 1 1 17.32 0',
+  'clock-3': '<circle cx="12" cy="12" r="10"/>|M12 6v6h4',
+  'arrow-right': 'M5 12h14|m12 5 7 7-7 7',
+  'arrow-left': 'm12 19-7-7 7-7|M19 12H5',
+  quote: 'M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z|M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z',
+  'circle-check': '<circle cx="12" cy="12" r="10"/>|m16 9-5.5 5.5L8 12',
+  'map-pin': 'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0|<circle cx="12" cy="10" r="3"/>',
+  eye: 'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0|<circle cx="12" cy="12" r="3"/>',
+  'eye-off': 'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49|M14.084 14.158a3 3 0 0 1-4.242-4.242|M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143|m2 2 20 20',
+  check: 'M20 6 9 17l-5-5',
+  'circle-play': 'M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z|<circle cx="12" cy="12" r="10"/>',
+  'calendar-days': 'M8 2v3|M16 2v3|<rect x="3" y="3" width="18" height="18" rx="2"/>|M3 9h18|M8 13h.01|M12 13h.01|M16 13h.01|M8 17h.01|M12 17h.01|M16 17h.01',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M16 3.128a4 4 0 0 1 0 7.744|M22 21v-2a4 4 0 0 0-3-3.87|<circle cx="9" cy="7" r="4"/>',
+  sparkles: 'M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z|M20 2v4|M22 4h-4|<circle cx="4" cy="20" r="2"/>',
+  activity: 'M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2',
+  pencil: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z|m15 5 4 4',
+  'trash-2': 'M10 11v6|M14 11v6|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M3 6h18|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+  search: 'm21 21-4.34-4.34|<circle cx="11" cy="11" r="8"/>',
+  'search-x': 'm13.5 8.5-5 5|m8.5 8.5 5 5|<circle cx="11" cy="11" r="8"/>|m21 21-4.3-4.3',
+  info: '<circle cx="12" cy="12" r="10"/>|M12 16v-4|M12 8h.01',
+  'triangle-alert': 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3|M12 9v4|M12 17h.01',
+  'circle-x': '<circle cx="12" cy="12" r="10"/>|m15 9-6 6|m9 9 6 6',
+  upload: 'M12 3v12|m17 8-5-5-5 5|M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+  coffee: 'M10 2v2|M14 2v2|M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1|M6 2v2',
+  'rotate-ccw': 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8|M3 3v5h5',
+  shuffle: 'm18 14 4 4-4 4|m18 2 4 4-4 4|M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22|M2 6h1.972a4 4 0 0 1 3.6 2.2|M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45',
+  lightbulb: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5|M9 18h6|M10 22h4',
+  save: 'M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z|M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7|M7 3v4a1 1 0 0 0 1 1h7',
+  'calendar-range': '<rect x="3" y="3" width="18" height="18" rx="2"/>|M16 2v3|M3 9h18|M8 2v3|M17 13h-6|M13 17H7|M7 13h.01|M17 17h.01',
+  'clipboard-list': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>|M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2|M12 11h4|M12 16h4|M8 11h.01|M8 16h.01',
+  'git-branch': 'M15 6a9 9 0 0 0-9 9V3|<circle cx="18" cy="6" r="3"/>|<circle cx="6" cy="18" r="3"/>',
+  'file-spreadsheet': 'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z|M14 2v5a1 1 0 0 0 1 1h5|M8 13h2|M14 13h2|M8 17h2|M14 17h2',
+  printer: 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2|M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6|<rect x="6" y="14" width="12" height="8" rx="1"/>',
+  hourglass: 'M5 22h14|M5 2h14|M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22|M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
+  crown: 'M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z|M5 21h14',
+  medal: 'M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15|M11 12 5.12 2.2|m13 12 5.88-9.8|M8 7h8|<circle cx="12" cy="17" r="5"/>|M12 18v-2h-.5',
+  landmark: 'M10 18v-7|M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z|M14 18v-7|M18 18v-7|M3 22h18|M6 18v-7',
+  'settings-2': 'M14 17H5|M19 7h-9|<circle cx="17" cy="17" r="3"/>|<circle cx="7" cy="7" r="3"/>',
+  'external-link': 'M15 3h6v6|M10 14 21 3|M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+  'calendar-check': 'M8 2v3|M16 2v3|<rect x="3" y="3" width="18" height="18" rx="2"/>|M3 9h18|m9 15 2 2 4-4',
+  contrast: '<circle cx="12" cy="12" r="10"/>|M12 18a6 6 0 0 0 0-12v12z',
+  focus: '<circle cx="12" cy="12" r="3"/>|M3 7V5a2 2 0 0 1 2-2h2|M17 3h2a2 2 0 0 1 2 2v2|M21 17v2a2 2 0 0 1-2 2h-2|M7 21H5a2 2 0 0 1-2-2v-2',
+  'a-arrow-up': 'm14 11 4-4 4 4|M18 16V7|m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16|M3.304 13h6.392',
+  'a-arrow-down': 'm14 12 4 4 4-4|M18 16V7|m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16|M3.304 13h6.392',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/>|<line x1="8" x2="16" y1="21" y2="21"/>|<line x1="12" x2="12" y1="17" y2="21"/>',
+  send: 'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z|m21.854 2.147-10.94 10.939',
+  compass: '<circle cx="12" cy="12" r="10"/>|m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z',
+  'circle-help': '<circle cx="12" cy="12" r="10"/>|M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5|M12 17h.01',
+  'chevron-left': 'm15 18-6-6 6-6',
+  'chevron-right': 'm9 18 6-6-6-6',
+  'calendar-x-2': 'M16 2v3|m17 16 5 5|m17 21 5-5|M21 12V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h8|M3 9h18|M8 2v3',
+  'clipboard-pen': 'M16 4h2a2 2 0 0 1 2 2v2|M21.34 15.664a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z|M8 22H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2|<rect x="8" y="2" width="8" height="4" rx="1"/>',
+  'circle-alert': '<circle cx="12" cy="12" r="10"/>|<line x1="12" x2="12" y1="8" y2="12"/>|<line x1="12" x2="12.01" y1="16" y2="16"/>',
+  'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1"/>|<rect width="7" height="7" x="14" y="3" rx="1"/>|<rect width="7" height="7" x="14" y="14" rx="1"/>|<rect width="7" height="7" x="3" y="14" rx="1"/>',
+  'key-round': 'M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z|<circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+  'log-in': 'm10 17 5-5-5-5|M15 12H3|M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4',
+  'user-plus': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|<circle cx="9" cy="7" r="4"/>|<line x1="19" x2="19" y1="8" y2="14"/>|<line x1="22" x2="16" y1="11" y2="11"/>',
+  'mail-check': 'M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8|m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7|m16 19 2 2 4-4',
+  'shield-check': 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z|m9 12 2 2 4-4',
 };
 
 /* ======================================================================
@@ -113,109 +113,41 @@ const ICONS = {
  * Onde o padrão segue uma entidade oficial, isso é indicado em `standingsNote`.
  */
 
+/* Modalidades disponíveis: duração sugerida, como se marca o placar e os pontos na classificação */
 const SPORTS = [
-  {
-    id: 'volei',
-    name: 'Vôlei',
-    category: 'quadra',
-    defaultDuration: 45,
-    venueLabel: 'quadra',
-    scoring: { type: 'sets', setsToWin: 3, pointsPerSet: 25, decidingSetPoints: 15, winBy: 2 },
-    standingsPoints: { mode: 'fivb' },
-    standingsNote: 'Padrão FIVB: vitória por 3–0 ou 3–1 = 3 pts; 3–2 = 2 pts ao vencedor e 1 ao perdedor.',
-  },
-  {
-    id: 'futebol',
-    name: 'Futebol',
-    category: 'campo',
-    defaultDuration: 90,
-    venueLabel: 'campo',
-    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Pênaltis' },
-    standingsPoints: { mode: 'wdl', win: 3, draw: 1, loss: 0 },
-    standingsNote: 'Padrão mais usado em competições de futebol: vitória 3, empate 1, derrota 0 (o regulamento de cada competição pode definir outro).',
-  },
-  {
-    id: 'futsal',
-    name: 'Futsal',
-    category: 'quadra',
-    defaultDuration: 40,
-    venueLabel: 'quadra',
-    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Pênaltis' },
-    standingsPoints: { mode: 'wdl', win: 3, draw: 1, loss: 0 },
-    standingsNote: 'Sugestão do sistema: vitória 3, empate 1, derrota 0.',
-  },
-  {
-    id: 'basquete',
-    name: 'Basquete',
-    category: 'quadra',
-    defaultDuration: 40,
-    venueLabel: 'quadra',
-    scoring: { type: 'goals', allowDraw: false, unitLabel: 'pontos', noDrawReason: 'No basquete não há empate: joga-se prorrogação até haver vencedor.' },
-    standingsPoints: { mode: 'wdl', win: 2, draw: 0, loss: 1 },
-    standingsNote: 'Padrão FIBA: vitória 2 pts, derrota 1 pt.',
-  },
-  {
-    id: 'handebol',
-    name: 'Handebol',
-    category: 'quadra',
-    defaultDuration: 60,
-    venueLabel: 'quadra',
-    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Tiros de 7 metros' },
-    standingsPoints: { mode: 'wdl', win: 2, draw: 1, loss: 0 },
-    standingsNote: 'Padrão usado em competições de handebol: vitória 2, empate 1, derrota 0.',
-  },
-  {
-    id: 'tenis',
-    name: 'Tênis',
-    category: 'raquete',
-    defaultDuration: 60,
-    venueLabel: 'quadra',
-    scoring: { type: 'sets', setsToWin: 2, tennis: true },
-    standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
-    standingsNote: 'Sugestão do sistema: 1 ponto por vitória; desempate por saldo de sets e de games.',
-  },
-  {
-    id: 'beach-tennis',
-    name: 'Beach Tennis',
-    category: 'areia',
-    defaultDuration: 45,
-    venueLabel: 'quadra',
-    scoring: { type: 'sets', setsToWin: 2, tennis: true },
-    standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
-    standingsNote: 'Sugestão do sistema: 1 ponto por vitória; desempate por saldo de sets e de games.',
-  },
-  {
-    id: 'volei-praia',
-    name: 'Vôlei de praia',
-    category: 'areia',
-    defaultDuration: 45,
-    venueLabel: 'quadra',
-    scoring: { type: 'sets', setsToWin: 2, pointsPerSet: 21, decidingSetPoints: 15, winBy: 2 },
-    standingsPoints: { mode: 'wdl', win: 2, draw: 0, loss: 1 },
-    standingsNote: 'Sugestão do sistema: vitória 2 pts, derrota 1 pt.',
-  },
-  {
-    id: 'badminton',
-    name: 'Badminton',
-    category: 'raquete',
-    defaultDuration: 40,
-    venueLabel: 'quadra',
-    scoring: { type: 'sets', setsToWin: 2, pointsPerSet: 21, decidingSetPoints: 21, winBy: 2, cap: 30 },
-    standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
-    standingsNote: 'Sugestão do sistema: 1 ponto por vitória.',
-  },
-  {
-    id: 'tenis-mesa',
-    name: 'Tênis de mesa',
-    category: 'raquete',
-    defaultDuration: 30,
-    venueLabel: 'mesa',
-    scoring: { type: 'sets', setsToWin: 3, pointsPerSet: 11, decidingSetPoints: 11, winBy: 2 },
-    standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
-    standingsNote: 'Sugestão do sistema: 1 ponto por vitória.',
-  },
+  { id: 'volei', name: 'Vôlei', category: 'quadra', defaultDuration: 45, venueLabel: 'quadra',
+    scoring: { type: 'sets', setsToWin: 3, pointsPerSet: 25, decidingSetPoints: 15, winBy: 2 }, standingsPoints: { mode: 'fivb' },
+    standingsNote: 'Padrão FIVB: vitória por 3–0 ou 3–1 = 3 pts; 3–2 = 2 pts ao vencedor e 1 ao perdedor.' },
+  { id: 'futebol', name: 'Futebol', category: 'campo', defaultDuration: 90, venueLabel: 'campo',
+    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Pênaltis' }, standingsPoints: { mode: 'wdl', win: 3, draw: 1, loss: 0 },
+    standingsNote: 'Padrão mais usado em competições de futebol: vitória 3, empate 1, derrota 0 (o regulamento de cada competição pode definir outro).' },
+  { id: 'futsal', name: 'Futsal', category: 'quadra', defaultDuration: 40, venueLabel: 'quadra',
+    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Pênaltis' }, standingsPoints: { mode: 'wdl', win: 3, draw: 1, loss: 0 },
+    standingsNote: 'Sugestão do sistema: vitória 3, empate 1, derrota 0.' },
+  { id: 'basquete', name: 'Basquete', category: 'quadra', defaultDuration: 40, venueLabel: 'quadra',
+    scoring: { type: 'goals', allowDraw: false, unitLabel: 'pontos', noDrawReason: 'No basquete não há empate: joga-se prorrogação até haver vencedor.' }, standingsPoints: { mode: 'wdl', win: 2, draw: 0, loss: 1 },
+    standingsNote: 'Padrão FIBA: vitória 2 pts, derrota 1 pt.' },
+  { id: 'handebol', name: 'Handebol', category: 'quadra', defaultDuration: 60, venueLabel: 'quadra',
+    scoring: { type: 'goals', allowDraw: true, unitLabel: 'gols', tiebreakLabel: 'Tiros de 7 metros' }, standingsPoints: { mode: 'wdl', win: 2, draw: 1, loss: 0 },
+    standingsNote: 'Padrão usado em competições de handebol: vitória 2, empate 1, derrota 0.' },
+  { id: 'tenis', name: 'Tênis', category: 'raquete', defaultDuration: 60, venueLabel: 'quadra',
+    scoring: { type: 'sets', setsToWin: 2, tennis: true }, standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
+    standingsNote: 'Sugestão do sistema: 1 ponto por vitória; desempate por saldo de sets e de games.' },
+  { id: 'beach-tennis', name: 'Beach Tennis', category: 'areia', defaultDuration: 45, venueLabel: 'quadra',
+    scoring: { type: 'sets', setsToWin: 2, tennis: true }, standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
+    standingsNote: 'Sugestão do sistema: 1 ponto por vitória; desempate por saldo de sets e de games.' },
+  { id: 'volei-praia', name: 'Vôlei de praia', category: 'areia', defaultDuration: 45, venueLabel: 'quadra',
+    scoring: { type: 'sets', setsToWin: 2, pointsPerSet: 21, decidingSetPoints: 15, winBy: 2 }, standingsPoints: { mode: 'wdl', win: 2, draw: 0, loss: 1 },
+    standingsNote: 'Sugestão do sistema: vitória 2 pts, derrota 1 pt.' },
+  { id: 'badminton', name: 'Badminton', category: 'raquete', defaultDuration: 40, venueLabel: 'quadra',
+    scoring: { type: 'sets', setsToWin: 2, pointsPerSet: 21, decidingSetPoints: 21, winBy: 2, cap: 30 }, standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
+    standingsNote: 'Sugestão do sistema: 1 ponto por vitória.' },
+  { id: 'tenis-mesa', name: 'Tênis de mesa', category: 'raquete', defaultDuration: 30, venueLabel: 'mesa',
+    scoring: { type: 'sets', setsToWin: 3, pointsPerSet: 11, decidingSetPoints: 11, winBy: 2 }, standingsPoints: { mode: 'wdl', win: 1, draw: 0, loss: 0 },
+    standingsNote: 'Sugestão do sistema: 1 ponto por vitória.' },
 ];
 
+/* Filtros da página de regras */
 const SPORT_CATEGORIES = [
   { id: 'todos', label: 'Todas' },
   { id: 'quadra', label: 'Quadra' },
@@ -224,6 +156,7 @@ const SPORT_CATEGORIES = [
   { id: 'areia', label: 'Areia' },
 ];
 
+/* Categorias de um campeonato ou equipe */
 const CATEGORIES = [
   { id: 'masculino', label: 'Masculino' },
   { id: 'feminino', label: 'Feminino' },
@@ -231,6 +164,7 @@ const CATEGORIES = [
   { id: 'livre', label: 'Livre' },
 ];
 
+/* Busca uma modalidade pelo id (vôlei, se não achar) */
 function getSport(id) {
   return SPORTS.find((s) => s.id === id) ?? SPORTS[0];
 }
@@ -255,15 +189,17 @@ function getDurationTable(overrides = {}) {
  * - Os textos são RESUMOS informativos em português, escritos para este projeto a partir das fontes
  *   listadas em `sources`. Em caso de dúvida, vale sempre o documento oficial vigente.
  * - Regulamentos de competições (federações nacionais, ligas, escolas) podem adaptar regras.
- * - A "sugestão do sistema" (duração estimada para planejamento) fica em data/sports.js e é
+ * - A "sugestão do sistema" (duração estimada para planejamento) fica em SPORTS e é
  *   exibida separadamente, nunca misturada com a regra oficial.
  *
- * Para atualizar: edite o objeto da modalidade, mantenha `reviewedAt` com a data da revisão
+ * Para atualizar: edite o objeto da modalidade, troque RULES_REVIEWED_AT pela data da revisão
  * e confira as URLs em `sources`.
  */
 
+/* Data da última revisão dos textos das regras */
 const RULES_REVIEWED_AT = '2026-11-25';
 
+/* Um resumo por modalidade: entidade, documento, seções do regulamento e fontes */
 const RULES = [
   {
     sportId: 'volei',
@@ -547,6 +483,7 @@ const RULES = [
   },
 ];
 
+/* Seções de cada regra e em qual aba elas aparecem */
 const RULE_SECTIONS = [
   { key: 'objective', label: 'Objetivo', tab: 'overview' },
   { key: 'players', label: 'Quantidade de jogadores', tab: 'overview' },
@@ -561,6 +498,7 @@ const RULE_SECTIONS = [
   { key: 'refereeing', label: 'Arbitragem', tab: 'conduct' },
 ];
 
+/* Abas da página de regras */
 const RULE_TABS = [
   { id: 'overview', label: 'Visão geral' },
   { id: 'game', label: 'Pontuação e jogo' },
@@ -569,110 +507,45 @@ const RULE_TABS = [
 ];
 
 /* ======================================================================
- * DADOS — PALETA E CONTRASTE
+ * CONTRASTE DAS CORES (página de Acessibilidade)
+ * As cores não são repetidas aqui: são lidas das variáveis do style.css,
+ * então a tabela mostra sempre o tema que está na tela.
  * ====================================================================== */
-/**
- * Paleta oficial do ArenaManager. Fonte única usada pelo CSS (tokens.css espelha estes valores),
- * pela página de acessibilidade e pelo script de verificação de contraste (scripts/contrast-check.js).
- */
-const PALETTE = {
-  light: {
-    bg: '#F4F3EE',          // Cal de Quadra — fundo da página
-    surface: '#FFFFFF',     // cartões
-    surface2: '#ECEBE4',    // áreas secundárias
-    border: '#CFCCC0',      // bordas discretas
-    text: '#0E1A2B',        // Tinta Noturna — texto principal
-    textMuted: '#4A5768',   // texto secundário
-    primary: '#1B47C9',     // Azul Arena — ações principais
-    primaryHover: '#15389F',
-    onPrimary: '#FFFFFF',
-    accent: '#C5EE3A',      // Lima Placar — destaques e marcações
-    onAccent: '#0E1A2B',
-    secondary: '#C2410C',   // Laranja Apito — "ao vivo", alertas de atenção, detalhes
-    onSecondary: '#FFFFFF',
-    success: '#126B43',
-    warning: '#8A4B00',
-    danger: '#B42323',
-    info: '#1B47C9',
-    focus: '#1B47C9',
-  },
-  dark: {
-    bg: '#0A111C',
-    surface: '#111B2A',
-    surface2: '#172438',
-    border: '#2A3A52',
-    text: '#E9EEF5',
-    textMuted: '#A3B1C2',
-    primary: '#86A6FF',
-    primaryHover: '#A9C0FF',
-    onPrimary: '#0A111C',
-    accent: '#D3FF52',
-    onAccent: '#0A111C',
-    secondary: '#FF8A4C',
-    onSecondary: '#0A111C',
-    success: '#5BE0A0',
-    warning: '#FFC266',
-    danger: '#FF8A8A',
-    info: '#86A6FF',
-    focus: '#D3FF52',
-  },
-  highContrast: {
-    bg: '#000000',
-    surface: '#000000',
-    surface2: '#0D0D0D',
-    border: '#FFFFFF',
-    text: '#FFFFFF',
-    textMuted: '#F0F0F0',
-    primary: '#FFE14D',
-    primaryHover: '#FFF09A',
-    onPrimary: '#000000',
-    accent: '#FFE14D',
-    onAccent: '#000000',
-    secondary: '#FFB27A',
-    onSecondary: '#000000',
-    success: '#7CFFB2',
-    warning: '#FFE14D',
-    danger: '#FF9C9C',
-    info: '#9CC2FF',
-    focus: '#FFE14D',
-  },
-};
 
-/** Pares de cor que a interface realmente usa e o mínimo exigido pela WCAG 2.2 AA. */
+/* Pares de cor que a interface usa: [texto, fundo, mínimo exigido pela WCAG 2.2 AA, onde aparece] */
 const CONTRAST_PAIRS = [
   ['text', 'bg', 4.5, 'Texto principal sobre o fundo'],
   ['text', 'surface', 4.5, 'Texto principal sobre cartões'],
-  ['text', 'surface2', 4.5, 'Texto sobre áreas secundárias'],
-  ['textMuted', 'bg', 4.5, 'Texto secundário sobre o fundo'],
-  ['textMuted', 'surface', 4.5, 'Texto secundário sobre cartões'],
-  ['textMuted', 'surface2', 4.5, 'Texto secundário sobre áreas secundárias'],
-  ['onPrimary', 'primary', 4.5, 'Texto de botão principal'],
-  ['onPrimary', 'primaryHover', 4.5, 'Texto de botão principal (hover)'],
+  ['text', 'surface-2', 4.5, 'Texto sobre áreas secundárias'],
+  ['text-muted', 'bg', 4.5, 'Texto secundário sobre o fundo'],
+  ['text-muted', 'surface', 4.5, 'Texto secundário sobre cartões'],
+  ['text-muted', 'surface-2', 4.5, 'Texto secundário sobre áreas secundárias'],
+  ['on-primary', 'primary', 4.5, 'Texto de botão principal'],
+  ['on-primary', 'primary-hover', 4.5, 'Texto de botão principal (hover)'],
   ['primary', 'surface', 4.5, 'Links e ícones de ação sobre cartões'],
   ['primary', 'bg', 4.5, 'Links sobre o fundo'],
-  ['onAccent', 'accent', 4.5, 'Texto sobre destaque lima'],
-  ['onSecondary', 'secondary', 4.5, 'Texto sobre selo laranja'],
+  ['on-accent', 'accent', 4.5, 'Texto sobre destaque lima'],
+  ['on-secondary', 'secondary', 4.5, 'Texto sobre selo laranja'],
   ['secondary', 'surface', 4.5, 'Texto laranja sobre cartões'],
   ['success', 'surface', 4.5, 'Mensagem de sucesso'],
   ['warning', 'surface', 4.5, 'Mensagem de atenção'],
   ['danger', 'surface', 4.5, 'Mensagem de erro'],
-  ['border', 'surface', 1.4, 'Borda decorativa de cartão (não informativa)'],
-  ['textMuted', 'surface', 3, 'Borda de campo de formulário (componente de interface, 1.4.11)'],
+  ['text-muted', 'surface', 3, 'Borda de campo de formulário (componente de interface, 1.4.11)'],
   ['focus', 'bg', 3, 'Indicador de foco sobre o fundo (2.4.13 / 1.4.11)'],
   ['focus', 'surface', 3, 'Indicador de foco sobre cartões'],
 ];
 
-function channel(c) {
-  const v = c / 255;
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-}
+/* Cor atual de uma variável do tema (ex.: themeColor('text') lê --c-text) */
+const themeColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--c-${name}`).trim();
 
+/* Luminância relativa de uma cor #RRGGBB, pela fórmula da WCAG */
 function luminance(hex) {
-  const h = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const channel = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
+/* Razão de contraste entre duas cores (de 1:1 a 21:1) */
 function contrastRatio(a, b) {
   const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (l1 + 0.05) / (l2 + 0.05);
@@ -687,8 +560,10 @@ function contrastRatio(a, b) {
  * Datas são strings ISO "AAAA-MM-DD" tratadas em UTC para evitar problemas de fuso.
  */
 
+/* Um dia em milissegundos */
 const DAY_MS = 86_400_000;
 
+/* "08:30" → 510 (minutos desde 00:00); NaN se o texto for inválido */
 function toMinutes(hhmm) {
   if (typeof hhmm !== 'string' || !/^\d{1,2}:\d{2}$/.test(hhmm)) return NaN;
   const [h, m] = hhmm.split(':').map(Number);
@@ -696,6 +571,7 @@ function toMinutes(hhmm) {
   return h * 60 + m;
 }
 
+/* 510 → "08:30" */
 function toHHMM(minutes) {
   const safe = Math.max(0, Math.round(minutes));
   const h = Math.floor(safe / 60);
@@ -703,6 +579,7 @@ function toHHMM(minutes) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/* Confere se o texto é uma data real no formato AAAA-MM-DD */
 function isValidISODate(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const d = new Date(`${iso}T00:00:00Z`);
@@ -722,6 +599,7 @@ function listDates(startISO, endISO) {
   return out;
 }
 
+/* Soma dias a uma data */
 function addDays(iso, days) {
   const t = Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS;
   return new Date(t).toISOString().slice(0, 10);
@@ -732,22 +610,32 @@ function absoluteMinutes(iso, minutesOfDay) {
   return Date.parse(`${iso}T00:00:00Z`) / 60000 + minutesOfDay;
 }
 
+/* Ordena jogos pela data e hora de início */
+const byStart = (a, b) => absoluteMinutes(a.date, a.start) - absoluteMinutes(b.date, b.start);
+
+/* Dois intervalos de tempo se sobrepõem? */
 function overlaps(aStart, aEnd, bStart, bEnd) {
   return aStart < bEnd && bStart < aEnd;
 }
 
+/* Período por extenso: "25/11/2026" ou "25/11/2026 a 26/11/2026" */
+const periodBR = (start, end) => `${formatDateBR(start)}${end !== start ? ` a ${formatDateBR(end)}` : ''}`;
+
+/* "2026-11-25" → "25/11/2026" */
 function formatDateBR(iso) {
   if (!isValidISODate(iso)) return '—';
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
 }
 
+/* Dia da semana abreviado de uma data ("qua") */
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function weekdayShort(iso) {
   if (!isValidISODate(iso)) return '';
   return WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()];
 }
 
+/* 90 → "1h30"; 45 → "45 min" */
 function formatDuration(minutes) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -769,70 +657,45 @@ function formatDuration(minutes) {
  *   { kind: 'group',  groupId, position } colocado de um grupo (ex.: 1º do Grupo A)
  *   { kind: 'bye' }                       vaga vazia (avanço automático)
  *
- * Este módulo não depende de React: é usado pela interface, pelos testes e pela documentação.
+ * Não depende da interface: é usado pelas páginas e pelos testes automáticos.
  */
 
+/* Formatos de disputa oferecidos no montador */
 const FORMATS = [
-  {
-    id: 'single-elimination',
-    name: 'Eliminatória simples',
-    short: 'Mata-mata',
-    description: 'Quem perde está fora. É o formato mais rápido: N equipes precisam de N − 1 jogos.',
-    minTeams: 2,
-  },
-  {
-    id: 'double-elimination',
-    name: 'Eliminatória dupla',
-    short: 'Dupla eliminação',
-    description: 'A equipe só é eliminada após a segunda derrota. Há chave superior, chave inferior e grande final.',
-    minTeams: 3,
-  },
-  {
-    id: 'round-robin',
-    name: 'Todos contra todos',
-    short: 'Turno único',
-    description: 'Cada equipe enfrenta todas as outras uma única vez. Campeã é a líder da classificação.',
-    minTeams: 2,
-  },
-  {
-    id: 'groups-knockout',
-    name: 'Fase de grupos + semifinal + final',
-    short: 'Grupos + mata-mata',
-    description: 'Grupos em todos contra todos; as melhores de cada grupo avançam para o mata-mata.',
-    minTeams: 4,
-  },
-  {
-    id: 'league',
-    name: 'Pontos corridos',
-    short: 'Turno e returno',
-    description: 'Todos contra todos em dois turnos (ida e volta). Campeã é quem somar mais pontos.',
-    minTeams: 2,
-  },
-  {
-    id: 'custom-groups',
-    name: 'Grupos personalizados',
-    short: 'Grupos sob medida',
-    description: 'Você escolhe quantos grupos, quais equipes ficam em cada um e se haverá mata-mata.',
-    minTeams: 2,
-  },
+  { id: 'single-elimination', name: 'Eliminatória simples', short: 'Mata-mata', minTeams: 2,
+    description: 'Quem perde está fora. É o formato mais rápido: N equipes precisam de N − 1 jogos.' },
+  { id: 'double-elimination', name: 'Eliminatória dupla', short: 'Dupla eliminação', minTeams: 3,
+    description: 'A equipe só é eliminada após a segunda derrota. Há chave superior, chave inferior e grande final.' },
+  { id: 'round-robin', name: 'Todos contra todos', short: 'Turno único', minTeams: 2,
+    description: 'Cada equipe enfrenta todas as outras uma única vez. Campeã é a líder da classificação.' },
+  { id: 'groups-knockout', name: 'Fase de grupos + semifinal + final', short: 'Grupos + mata-mata', minTeams: 4,
+    description: 'Grupos em todos contra todos; as melhores de cada grupo avançam para o mata-mata.' },
+  { id: 'league', name: 'Pontos corridos', short: 'Turno e returno', minTeams: 2,
+    description: 'Todos contra todos em dois turnos (ida e volta). Campeã é quem somar mais pontos.' },
+  { id: 'custom-groups', name: 'Grupos personalizados', short: 'Grupos sob medida', minTeams: 2,
+    description: 'Você escolhe quantos grupos, quais equipes ficam em cada um e se haverá mata-mata.' },
 ];
 
+/* Busca um formato pelo id */
 const getFormat = (id) => FORMATS.find((f) => f.id === id) ?? FORMATS[0];
 
-/* ---------- referências ---------- */
+/* ---------- referências: vaga vazia (BYE) e atalhos para criar cada tipo ---------- */
 const BYE = Object.freeze({ kind: 'bye' });
 const teamRef = (teamId) => ({ kind: 'team', teamId });
 const winnerOf = (matchId) => ({ kind: 'winner', matchId });
 const loserOf = (matchId) => ({ kind: 'loser', matchId });
 const groupPos = (groupId, position) => ({ kind: 'group', groupId, position });
 
+/* 0 → "A", 1 → "B"... */
 const groupLetter = (index) => String.fromCharCode(65 + index);
 
+/* Gera ids em sequência (m1, m2, m3...) para os jogos de um campeonato */
 function idFactory(prefix = 'm') {
   let n = 0;
   return () => `${prefix}${++n}`;
 }
 
+/* Jogo com os valores padrão, completado com os campos recebidos */
 function createMatch(fields) {
   return {
     stage: 'league',
@@ -846,6 +709,7 @@ function createMatch(fields) {
   };
 }
 
+/* Menor potência de 2 maior ou igual a n (tamanho da chave do mata-mata) */
 function nextPowerOfTwo(n) {
   let p = 1;
   while (p < n) p *= 2;
@@ -862,6 +726,7 @@ function seedOrder(size) {
   return order;
 }
 
+/* Nome da fase pelo número de equipes (2 = Final, 4 = Semifinal...) */
 function knockoutPhaseName(teamsInRound) {
   switch (teamsInRound) {
     case 2: return 'Final';
@@ -901,6 +766,7 @@ function roundRobinRounds(teamIds) {
   return rounds;
 }
 
+/* Cria os jogos de todos contra todos (1 turno, ou 2 com ida e volta) */
 function buildRoundRobin(teamIds, { legs = 1, groupId = null, groupName = null, idGen = idFactory(), stage } = {}) {
   const base = roundRobinRounds(teamIds);
   const matches = [];
@@ -928,6 +794,7 @@ function buildRoundRobin(teamIds, { legs = 1, groupId = null, groupName = null, 
 
 /* ---------- eliminatória simples ---------- */
 
+/* Cria a chave do mata-mata; cada fase usa os vencedores da anterior */
 function buildSingleElimination(entrants, { idGen = idFactory(), thirdPlace = false, stage = 'knockout', phasePrefix = '' } = {}) {
   const size = nextPowerOfTwo(Math.max(entrants.length, 2));
   let current = seedOrder(size).map((seed) => entrants[seed - 1] ?? BYE);
@@ -971,30 +838,25 @@ function buildSingleElimination(entrants, { idGen = idFactory(), thirdPlace = fa
 
 /* ---------- eliminatória dupla ---------- */
 
+/* Cria a eliminatória dupla: chave superior, chave inferior e grande final */
 function buildDoubleElimination(entrants, { idGen = idFactory(), withReset = true } = {}) {
   const size = nextPowerOfTwo(Math.max(entrants.length, 4));
   const k = Math.log2(size);
   let current = seedOrder(size).map((seed) => entrants[seed - 1] ?? BYE);
   const matches = [];
+  const add = (fields) => { const m = createMatch({ id: idGen(), ...fields }); matches.push(m); return m; };
   const wbLosers = {};
 
-  // Chave superior (vencedores)
+  // Chave superior (vencedores): os perdedores de cada rodada caem para a chave inferior
   for (let r = 1; r <= k; r++) {
     const teamsInRound = size / 2 ** (r - 1);
     const next = [];
     wbLosers[r] = [];
     for (let i = 0; i < current.length; i += 2) {
-      const m = createMatch({
-        id: idGen(),
-        stage: 'winners',
-        phase: r === k ? 'Final da chave superior' : `Chave superior · ${knockoutPhaseName(teamsInRound)}`,
-        bracketSide: 'winners',
-        bracketRound: r,
-        bracketSlot: i / 2,
-        home: current[i],
-        away: current[i + 1],
+      const m = add({
+        stage: 'winners', phase: r === k ? 'Final da chave superior' : `Chave superior · ${knockoutPhaseName(teamsInRound)}`,
+        bracketSide: 'winners', bracketRound: r, bracketSlot: i / 2, home: current[i], away: current[i + 1],
       });
-      matches.push(m);
       next.push(winnerOf(m.id));
       wbLosers[r].push(loserOf(m.id));
     }
@@ -1005,58 +867,31 @@ function buildDoubleElimination(entrants, { idGen = idFactory(), withReset = tru
   // Chave inferior (repescagem)
   let lbRound = 0;
   const totalLbRounds = 2 * (k - 1);
-  const lbPhase = () => (lbRound === totalLbRounds ? 'Final da chave inferior' : `Chave inferior · Rodada ${lbRound}`);
+  const lbMatch = (home, away, slot) => winnerOf(add({
+    stage: 'losers', phase: lbRound === totalLbRounds ? 'Final da chave inferior' : `Chave inferior · Rodada ${lbRound}`,
+    bracketSide: 'losers', bracketRound: lbRound, bracketSlot: slot, home, away,
+  }).id);
   let lb = [];
-
   lbRound++;
-  for (let i = 0; i < wbLosers[1].length; i += 2) {
-    const m = createMatch({
-      id: idGen(), stage: 'losers', phase: lbPhase(), bracketSide: 'losers', bracketRound: lbRound, bracketSlot: i / 2,
-      home: wbLosers[1][i], away: wbLosers[1][i + 1],
-    });
-    matches.push(m);
-    lb.push(winnerOf(m.id));
-  }
-
+  for (let i = 0; i < wbLosers[1].length; i += 2) lb.push(lbMatch(wbLosers[1][i], wbLosers[1][i + 1], i / 2));
   for (let r = 2; r <= k; r++) {
     // rodada de "queda": vencedores da chave inferior × perdedores da rodada r da chave superior
     const drops = r % 2 === 0 ? [...wbLosers[r]].reverse() : wbLosers[r];
     lbRound++;
-    lb = lb.map((ref, i) => {
-      const m = createMatch({
-        id: idGen(), stage: 'losers', phase: lbPhase(), bracketSide: 'losers', bracketRound: lbRound, bracketSlot: i,
-        home: ref, away: drops[i],
-      });
-      matches.push(m);
-      return winnerOf(m.id);
-    });
+    lb = lb.map((ref, i) => lbMatch(ref, drops[i], i));
     if (r < k) {
       // rodada interna: vencedores da chave inferior se enfrentam
       lbRound++;
       const next = [];
-      for (let i = 0; i < lb.length; i += 2) {
-        const m = createMatch({
-          id: idGen(), stage: 'losers', phase: lbPhase(), bracketSide: 'losers', bracketRound: lbRound, bracketSlot: i / 2,
-          home: lb[i], away: lb[i + 1],
-        });
-        matches.push(m);
-        next.push(winnerOf(m.id));
-      }
+      for (let i = 0; i < lb.length; i += 2) next.push(lbMatch(lb[i], lb[i + 1], i / 2));
       lb = next;
     }
   }
-  const lbChampion = lb[0];
 
-  const grandFinal = createMatch({
-    id: idGen(), stage: 'grandfinal', phase: 'Grande final', bracketSide: 'final', bracketRound: 1, bracketSlot: 0,
-    home: wbChampion, away: lbChampion,
-  });
-  matches.push(grandFinal);
+  // Grande final e, se o campeão da chave inferior vencer, um jogo extra
+  const grandFinal = add({ stage: 'grandfinal', phase: 'Grande final', bracketSide: 'final', bracketRound: 1, bracketSlot: 0, home: wbChampion, away: lb[0] });
   if (withReset) {
-    matches.push(createMatch({
-      id: idGen(), stage: 'reset', phase: 'Grande final · jogo extra (se necessário)', bracketSide: 'final', bracketRound: 2, bracketSlot: 0,
-      home: wbChampion, away: lbChampion, conditional: true, resetOf: grandFinal.id,
-    }));
+    add({ stage: 'reset', phase: 'Grande final · jogo extra (se necessário)', bracketSide: 'final', bracketRound: 2, bracketSlot: 0, home: wbChampion, away: lb[0], conditional: true, resetOf: grandFinal.id });
   }
   return { matches, championRef: null };
 }
@@ -1122,6 +957,7 @@ function avoidSameGroupPairs(entrants) {
   return list;
 }
 
+/* Cria os jogos dos grupos e, se houver, o mata-mata com os classificados */
 function buildGroupsWithKnockout(teamIds, {
   groupsCount = 2, advancePerGroup = 2, thirdPlace = false, groups: customGroups = null, knockout = true, idGen = idFactory(),
 } = {}) {
@@ -1153,6 +989,7 @@ function buildGroupsWithKnockout(teamIds, {
 
 /* ---------- dependências e rodadas ---------- */
 
+/* Jogos que precisam terminar antes deste (de onde vêm as equipes dele) */
 function dependenciesOf(match, matchesById, matchesByGroup) {
   const deps = [];
   for (const ref of [match.home, match.away]) {
@@ -1167,6 +1004,7 @@ function dependenciesOf(match, matchesById, matchesByGroup) {
   return [...new Set(deps)];
 }
 
+/* Índices para achar jogos por id e por grupo rapidamente */
 function indexMatches(matches) {
   const byId = new Map(matches.map((m) => [m.id, m]));
   const byGroup = new Map();
@@ -1201,6 +1039,7 @@ function assignWaves(matches) {
 
 /* ---------- ponto de entrada ---------- */
 
+/* Confere se o formato funciona com esse número de equipes e opções; devolve as mensagens de erro */
 function validateFormatOptions(format, teamCount, options = {}) {
   const errors = [];
   const f = getFormat(format);
@@ -1297,7 +1136,7 @@ function summarizeFormat(format, teamCount, options = {}) {
     groups: groups.length || null,
     groupSizes: groups.map((g) => g.teamIds.length),
     qualified,
-    semifinalists: hasPhase('Semifinal') ? 4 : (format === 'double-elimination' ? null : null),
+    semifinalists: hasPhase('Semifinal') ? 4 : null,
     finalists: isLeague ? null : 2,
     champion: 1,
     championRule: isLeague ? 'Líder da classificação ao fim de todas as rodadas' : 'Vencedor da final',
@@ -1328,8 +1167,10 @@ function summarizeFormat(format, teamCount, options = {}) {
  */
 
 
+/* Minutos em um dia */
 const DAY = 1440;
 
+/* Converte a configuração do formulário em números seguros (mínimos, máximos, descansos ordenados) */
 function normalizeScheduleConfig(cfg) {
   const courts = Math.max(1, Math.floor(Number(cfg.courts) || 1));
   const maxSimRaw = Math.floor(Number(cfg.maxSimultaneous) || courts);
@@ -1369,6 +1210,7 @@ function buildDailySlots(conf) {
   return slots;
 }
 
+/* Quantos jogos cabem: horários por dia, por quadra e no período todo */
 function capacityOf(cfg) {
   const conf = normalizeScheduleConfig(cfg);
   const days = listDates(conf.startDate, conf.endDate).length;
@@ -1500,6 +1342,7 @@ function scheduleMatches(matches, cfg) {
   };
 }
 
+/* Avisa quando uma rodada passa da duração máxima configurada */
 function roundDurationWarnings(matches, conf) {
   if (!conf.maxRoundDuration) return [];
   const byWave = new Map();
@@ -1629,15 +1472,15 @@ function validateSchedule(matches, cfg, { teamName = (id) => id, matchLabel = (m
  */
 
 
+/* Numera os jogos na ordem em que acontecem (os sem horário ficam por último) */
 function numberMatches(matches) {
-  const scheduled = matches.filter((m) => m.date).sort((a, b) => (
-    absoluteMinutes(a.date, a.start) - absoluteMinutes(b.date, b.start) || a.court - b.court
-  ));
+  const scheduled = matches.filter((m) => m.date).sort((a, b) => byStart(a, b) || a.court - b.court);
   const pending = matches.filter((m) => !m.date).sort((a, b) => (a.wave ?? 0) - (b.wave ?? 0));
   [...scheduled, ...pending].forEach((m, i) => { m.number = i + 1; });
   return matches;
 }
 
+/* Gera os confrontos, distribui nos horários e numera: uma execução completa do algoritmo */
 function runOnce(input) {
   const teamIds = input.teams.map((t) => t.id);
   const fixture = generateFixture(input.format, teamIds, input.formatOptions ?? {});
@@ -1646,8 +1489,10 @@ function runOnce(input) {
   return { ...fixture, schedule };
 }
 
+/* Tudo cabe com esta configuração? */
 const fits = (input) => runOnce(input).schedule.unscheduled.length === 0;
 
+/* Confere os dados mínimos antes de rodar o algoritmo */
 function validatePlanInput(input) {
   const errors = [];
   const s = input.schedule ?? {};
@@ -1663,52 +1508,36 @@ function validatePlanInput(input) {
   return errors;
 }
 
+/* Testa mudanças (simultâneos, quadras, dias, horário, intervalo, formato) e devolve só as que fazem tudo caber */
 function suggestAlternatives(input, { max = 5 } = {}) {
   const out = [];
   const s = input.schedule;
   const courts = Number(s.courts);
   const maxSim = Math.min(courts, Number(s.maxSimultaneous) || courts);
   const withSchedule = (patch) => ({ ...input, schedule: { ...s, ...patch } });
+  // Testa os valores em ordem e guarda a primeira mudança que faz tudo caber
+  const firstFit = (values, toPatch, toSuggestion) => {
+    for (const v of values) {
+      const patch = toPatch(v);
+      if (fits(withSchedule(patch))) { out.push({ ...toSuggestion(v, patch), patch: { schedule: patch } }); return; }
+    }
+  };
+  const range = (from, to, step) => { const list = []; for (let v = from; step > 0 ? v <= to : v >= to; v += step) list.push(v); return list; };
 
-  if (maxSim < courts && fits(withSchedule({ maxSimultaneous: courts }))) {
-    out.push({ type: 'simultaneous', label: `Permitir ${courts} jogos simultâneos`, detail: `Hoje o limite é ${maxSim}, mas há ${courts} quadras disponíveis.`, patch: { schedule: { maxSimultaneous: courts } } });
-  }
-  for (let extra = 1; extra <= 12; extra++) {
-    const patch = { courts: courts + extra, maxSimultaneous: maxSim === courts ? courts + extra : maxSim + extra };
-    if (fits(withSchedule(patch))) {
-      out.push({ type: 'courts', label: `Adicionar ${extra} ${extra === 1 ? 'quadra' : 'quadras'} (total ${courts + extra})`, detail: 'Mais jogos acontecem ao mesmo tempo, sem mudar datas nem horários.', patch: { schedule: patch } });
-      break;
-    }
-  }
-  for (let extra = 1; extra <= 60; extra++) {
-    const endDate = addDays(s.endDate, extra);
-    if (fits(withSchedule({ endDate }))) {
-      const total = listDates(s.startDate, endDate).length;
-      out.push({ type: 'days', label: `Ampliar para ${total} ${total === 1 ? 'dia' : 'dias'} (até ${formatDateBR(endDate)})`, detail: `Acrescenta ${extra} ${extra === 1 ? 'dia' : 'dias'} de competição.`, patch: { schedule: { endDate } } });
-      break;
-    }
-  }
-  const de = toMinutes(s.dayEnd);
-  for (let t = de + 30; t <= 23 * 60 + 30; t += 30) {
-    if (fits(withSchedule({ dayEnd: toHHMM(t) }))) {
-      out.push({ type: 'hours', label: `Encerrar às ${toHHMM(t)} em vez de ${s.dayEnd}`, detail: 'Amplia a janela diária de jogos.', patch: { schedule: { dayEnd: toHHMM(t) } } });
-      break;
-    }
-  }
-  const ds = toMinutes(s.dayStart);
-  for (let t = ds - 30; t >= 6 * 60; t -= 30) {
-    if (fits(withSchedule({ dayStart: toHHMM(t) }))) {
-      out.push({ type: 'hours-start', label: `Começar às ${toHHMM(t)} em vez de ${s.dayStart}`, detail: 'Antecipa o início dos jogos em cada dia.', patch: { schedule: { dayStart: toHHMM(t) } } });
-      break;
-    }
-  }
+  if (maxSim < courts) firstFit([courts], (v) => ({ maxSimultaneous: v }), () => ({ type: 'simultaneous', label: `Permitir ${courts} jogos simultâneos`, detail: `Hoje o limite é ${maxSim}, mas há ${courts} quadras disponíveis.` }));
+  firstFit(range(1, 12, 1), (extra) => ({ courts: courts + extra, maxSimultaneous: maxSim === courts ? courts + extra : maxSim + extra }),
+    (extra) => ({ type: 'courts', label: `Adicionar ${extra} ${extra === 1 ? 'quadra' : 'quadras'} (total ${courts + extra})`, detail: 'Mais jogos acontecem ao mesmo tempo, sem mudar datas nem horários.' }));
+  firstFit(range(1, 60, 1), (extra) => ({ endDate: addDays(s.endDate, extra) }), (extra, patch) => {
+    const total = listDates(s.startDate, patch.endDate).length;
+    return { type: 'days', label: `Ampliar para ${total} ${total === 1 ? 'dia' : 'dias'} (até ${formatDateBR(patch.endDate)})`, detail: `Acrescenta ${extra} ${extra === 1 ? 'dia' : 'dias'} de competição.` };
+  });
+  firstFit(range(toMinutes(s.dayEnd) + 30, 23 * 60 + 30, 30), (t) => ({ dayEnd: toHHMM(t) }),
+    (t) => ({ type: 'hours', label: `Encerrar às ${toHHMM(t)} em vez de ${s.dayEnd}`, detail: 'Amplia a janela diária de jogos.' }));
+  firstFit(range(toMinutes(s.dayStart) - 30, 6 * 60, -30), (t) => ({ dayStart: toHHMM(t) }),
+    (t) => ({ type: 'hours-start', label: `Começar às ${toHHMM(t)} em vez de ${s.dayStart}`, detail: 'Antecipa o início dos jogos em cada dia.' }));
   const interval = Number(s.interval) || 0;
-  for (let v = interval - 5; v >= 0; v -= 5) {
-    if (fits(withSchedule({ interval: v }))) {
-      out.push({ type: 'interval', label: `Reduzir o intervalo entre partidas para ${v} min`, detail: `Hoje são ${interval} min entre um jogo e outro na mesma quadra.`, patch: { schedule: { interval: v } } });
-      break;
-    }
-  }
+  firstFit(range(interval - 5, 0, -5), (v) => ({ interval: v }),
+    (v) => ({ type: 'interval', label: `Reduzir o intervalo entre partidas para ${v} min`, detail: `Hoje são ${interval} min entre um jogo e outro na mesma quadra.` }));
   if (input.format !== 'single-elimination' && input.teams.length >= 2 && fits({ ...input, format: 'single-elimination', formatOptions: {} })) {
     out.push({ type: 'format', label: 'Trocar para eliminatória simples', detail: `Precisa de apenas ${input.teams.length - 1} jogos.`, patch: { format: 'single-elimination' } });
   }
@@ -1752,8 +1581,10 @@ function planChampionship(input) {
  * o placar é a lista de sets; os sets vencidos são calculados a partir dela.
  */
 
+/* Número inteiro a partir de zero? */
 const isInt = (v) => Number.isInteger(v) && v >= 0;
 
+/* Máximo de sets de uma partida (melhor de 3 → 3; melhor de 5 → 5) */
 function maxSets(scoring) {
   return scoring.setsToWin * 2 - 1;
 }
@@ -1884,6 +1715,7 @@ function standingsPointsFor(result, pointsConfig, scoring) {
  */
 
 
+/* Linha zerada da tabela de classificação */
 function emptyRow(teamId) {
   return {
     teamId, played: 0, wins: 0, draws: 0, losses: 0,
@@ -1963,6 +1795,7 @@ function computeStandings(teamIds, matches, { scoring, pointsConfig, teamName = 
  */
 
 
+/* Situações possíveis de um jogo, com o texto e a cor do selo */
 const MATCH_STATUS = {
   scheduled: { label: 'Agendado', tone: 'info' },
   in_progress: { label: 'Em andamento', tone: 'live' },
@@ -1972,20 +1805,24 @@ const MATCH_STATUS = {
   unscheduled: { label: 'Sem horário', tone: 'danger' },
 };
 
+/* Regra de placar do campeonato: a da modalidade com os ajustes do organizador */
 function scoringOf(ch) {
   const sport = getSport(ch.sport);
   return { ...sport.scoring, ...(ch.scoringOverrides ?? {}) };
 }
 
+/* Pontos por vitória/empate/derrota do campeonato */
 function pointsConfigOf(ch) {
   const sport = getSport(ch.sport);
   return ch.pointsConfig ?? sport.standingsPoints;
 }
 
+/* Jogo de mata-mata (qualquer fase que não seja grupo ou pontos corridos)? */
 function isKnockoutMatch(m) {
   return !['group', 'league'].includes(m.stage);
 }
 
+/* Calcula o estado atual do campeonato a partir dos resultados: equipes de cada vaga, status dos jogos, tabelas e campeão */
 function resolveChampionship(ch) {
   const teamsById = new Map((ch.teams ?? []).map((t) => [t.id, t]));
   const teamName = (id) => teamsById.get(id)?.name ?? '—';
@@ -2149,6 +1986,7 @@ function dependentMatchIds(matchId, matches) {
  * Ficam separadas da interface para serem reaproveitadas e testadas.
  */
 
+/* Etapa 1: informações gerais */
 function validateGeneral(d) {
   const e = {};
   if (!d.name || d.name.trim().length < 3) e.name = 'Dê um nome ao campeonato (mínimo 3 caracteres).';
@@ -2156,7 +1994,7 @@ function validateGeneral(d) {
   if (!isValidISODate(d.startDate)) e.startDate = 'Informe a data de início.';
   if (!isValidISODate(d.endDate)) e.endDate = 'Informe a data de término.';
   else if (isValidISODate(d.startDate) && d.endDate < d.startDate) e.endDate = 'A data de término não pode ser antes da data de início.';
-  else if (isValidISODate(d.startDate) && (Date.parse(d.endDate) - Date.parse(d.startDate)) / 86400000 > 120) e.endDate = 'O período máximo é de 120 dias.';
+  else if (isValidISODate(d.startDate) && (Date.parse(d.endDate) - Date.parse(d.startDate)) / DAY_MS > 120) e.endDate = 'O período máximo é de 120 dias.';
   const ds = toMinutes(d.dayStart);
   const de = toMinutes(d.dayEnd);
   if (!Number.isFinite(ds)) e.dayStart = 'Informe o horário de início.';
@@ -2172,6 +2010,7 @@ function validateGeneral(d) {
   return e;
 }
 
+/* Formulário de uma equipe (nome único, responsável, categoria e cor) */
 function validateTeamForm(team, teams) {
   const e = {};
   const name = (team.name ?? '').trim();
@@ -2183,6 +2022,7 @@ function validateTeamForm(team, teams) {
   return e;
 }
 
+/* Etapa 2: de 2 a 64 equipes */
 function validateTeams(d) {
   const e = {};
   if (d.teams.length < 2) e.teams = 'Cadastre pelo menos 2 equipes para continuar.';
@@ -2190,6 +2030,7 @@ function validateTeams(d) {
   return e;
 }
 
+/* Etapa 3: tempos, jogos simultâneos, descansos e placar */
 function validateGames(d) {
   const e = {};
   const s = d.settings;
@@ -2218,45 +2059,58 @@ function validateGames(d) {
   return e;
 }
 
+/* Etapa 4: o formato precisa funcionar com as equipes cadastradas */
 function validateFormat(d) {
   const errors = validateFormatOptions(d.format, d.teams.length, d.formatOptions);
   return errors.length ? { format: errors.join(' ') } : {};
 }
 
+/* Validação de cada etapa, na ordem (a etapa 5 não tem campos) */
 const STEP_VALIDATORS = [validateGeneral, validateTeams, validateGames, validateFormat, () => ({})];
 
 /* ======================================================================
  * INTERFACE — UTILITÁRIOS
+ * Funções pequenas usadas pelas páginas: segurança do HTML, busca de elementos, ids, datas, ícones.
  * ====================================================================== */
 
 /** Escapa texto do usuário antes de colocá-lo em HTML (evita injeção de código). */
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+/* Atalhos para buscar elementos na página */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+/* Gera um id único (ex.: team_lq2x8a1b3f) */
 let idCounter = 0;
 function uid(prefix = 'id') {
   idCounter += 1;
   return `${prefix}_${Date.now().toString(36)}${idCounter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
+/* Cópia independente de um objeto */
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+/* Data de hoje no fuso do usuário, em AAAA-MM-DD */
 function todayISO() {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
+/* plural(1, 'dia', 'dias') → "1 dia" */
 function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+/* Texto sem acentos e em minúsculas, para buscas */
 const normalize = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Ícone SVG (desenhos da biblioteca Lucide, licença ISC). Sempre decorativo: o texto vem ao lado. */
 function icon(name, size = 18, cls = '') {
-  return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] ?? ''}</svg>`;
+  const shapes = (ICONS[name] ?? '').split('|').filter(Boolean).map((d) => (d[0] === '<' ? d : `<path d="${d}"/>`)).join('');
+  return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shapes}</svg>`;
 }
 
 /* ======================================================================
  * ARMAZENAMENTO NO NAVEGADOR (localStorage)
+ * Tudo é salvo como JSON com o prefixo "arenamanager:v1:". Repo guarda campeonatos,
+ * histórico de atividades e o rascunho do montador, separados por usuário.
  * ====================================================================== */
 const PREFIX = 'arenamanager:v1:';
+/* Se o navegador bloquear o localStorage, os dados ficam só na memória (somem ao fechar) */
 const memoryStore = new Map();
 let storageOk = true;
 const ls = (() => {
@@ -2270,6 +2124,7 @@ const ls = (() => {
   }
 })();
 
+/* Lê um valor salvo (ou devolve o padrão) */
 function readJSON(key, fallback) {
   try {
     const raw = ls ? ls.getItem(PREFIX + key) : memoryStore.get(PREFIX + key);
@@ -2278,6 +2133,7 @@ function readJSON(key, fallback) {
     return fallback;
   }
 }
+/* Salva um valor; avisa se o armazenamento estiver cheio */
 function writeJSON(key, value) {
   const raw = JSON.stringify(value);
   try {
@@ -2319,6 +2175,7 @@ const Repo = {
  * Sem servidor, as contas valem só neste navegador (ver README).
  * ====================================================================== */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* Lista o que falta na senha (8 caracteres, uma letra e um número) */
 function passwordProblems(p) {
   const out = [];
   if (!p || p.length < 8) out.push('ter pelo menos 8 caracteres');
@@ -2326,7 +2183,9 @@ function passwordProblems(p) {
   if (!/\d/.test(p ?? '')) out.push('ter pelo menos um número');
   return out;
 }
+/* Bytes → texto hexadecimal */
 const toHex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/* Texto aleatório seguro (sal da senha e link de redefinição) */
 function randomHex(n) {
   const a = new Uint8Array(n);
   (window.crypto || window.msCrypto).getRandomValues(a);
@@ -2367,6 +2226,7 @@ function sha256Hex(message) {
   return H.map((x) => x.toString(16).padStart(8, '0')).join('');
 }
 
+/* Transforma a senha em hash PBKDF2 (150 mil repetições); sem crypto.subtle usa o SHA-256 acima */
 async function hashPassword(password, saltHex) {
   const subtle = window.crypto && window.crypto.subtle;
   if (subtle) {
@@ -2380,11 +2240,14 @@ async function hashPassword(password, saltHex) {
   return `sha256x2000$${h}`;
 }
 
+/* Erro de login/cadastro com as mensagens de cada campo */
 class AuthError extends Error {
   constructor(message, fields = {}) { super(message); this.fields = fields; }
 }
+/* Dados da conta que podem ir para a interface (sem hash e sal) */
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt });
 
+/* Contas: sessão atual, cadastro, login com limite de tentativas, saída e redefinição de senha */
 const Auth = {
   current() {
     const id = readJSON('session', null);
@@ -2449,8 +2312,11 @@ const Auth = {
 
 /* ======================================================================
  * PREFERÊNCIAS (tema, fonte, contraste, movimento, foco)
+ * O index.html já aplica o tema antes de desenhar a página (para não piscar);
+ * aqui ficam a leitura, a gravação e a troca das preferências.
  * ====================================================================== */
 const FONT_STEPS = [0.875, 1, 1.125, 1.25, 1.375, 1.5];
+/* Preferências de acessibilidade salvas, aplicadas como atributos no <html> (o CSS reage a eles) */
 const Prefs = {
   data: { theme: 'system', fontScale: 1, highContrast: false, reduceMotion: null, strongFocus: false, durations: {}, ...readJSON('preferences', {}) },
   resolvedTheme() {
@@ -2483,8 +2349,10 @@ const Prefs = {
 
 /* ======================================================================
  * NOTIFICAÇÕES, CONFIRMAÇÃO E DIÁLOGOS
+ * Usam o <dialog> nativo do navegador, que já prende o foco e fecha com Esc.
  * ====================================================================== */
 const TOAST_ICONS = { success: 'circle-check', warning: 'triangle-alert', error: 'circle-x', info: 'info' };
+/* Mostra uma notificação no canto (com botão opcional, como "Desfazer"); some sozinha */
 function notify(message, { type = 'success', action = null, duration = 5000 } = {}) {
   const region = $('#toasts');
   if (!region) return;
@@ -2525,6 +2393,7 @@ function openDialog(id, { title, description = '', body, footer = '', wide = fal
   });
   return dlg;
 }
+/* Fecha o diálogo e devolve o foco para quem o abriu */
 function closeDialog(id) {
   const dlg = document.getElementById(id);
   if (dlg && dlg.open) {
@@ -2533,12 +2402,14 @@ function closeDialog(id) {
     if (opener && document.body.contains(opener)) opener.focus();
   }
 }
+/* Esc e clique fora do diálogo também fecham */
 function setupDialog(id, onCancel) {
   const dlg = document.getElementById(id);
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); (onCancel || (() => closeDialog(id)))(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) (onCancel || (() => closeDialog(id)))(); });
 }
 
+/* Função que responde à pergunta de confirmação aberta */
 let confirmResolver = null;
 /** Pede confirmação antes de ações destrutivas. Retorna uma Promise<boolean>. */
 function confirmAction({ title, message, confirmLabel = 'Confirmar', tone = 'danger' }) {
@@ -2555,6 +2426,7 @@ function confirmAction({ title, message, confirmLabel = 'Confirmar', tone = 'dan
     });
   });
 }
+/* Fecha a confirmação e entrega a resposta (sim ou não) */
 function answerConfirm(value) {
   closeDialog('confirm-dialog');
   if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(value); }
@@ -2562,6 +2434,8 @@ function answerConfirm(value) {
 
 /* ======================================================================
  * COMPONENTES DE INTERFACE (funções que devolvem HTML)
+ * Cada componente é uma função que recebe dados e devolve um texto HTML.
+ * Todo texto vindo do usuário passa por esc() antes de entrar no HTML.
  * ====================================================================== */
 
 /**
@@ -2587,6 +2461,7 @@ function field({ label, id, name, kind = 'input', type = 'text', value = '', err
   </div>`;
 }
 
+/* Campo de senha com botão de mostrar/ocultar */
 function passwordField({ label, id, name, value = '', error, required, autocomplete }) {
   const describedby = error ? `aria-describedby="${id}-err" aria-invalid="true"` : '';
   return `<div class="field">
@@ -2599,21 +2474,19 @@ function passwordField({ label, id, name, value = '', error, required, autocompl
   </div>`;
 }
 
+/* Caixa de alerta (info, sucesso, atenção ou erro) com ícone, título e conteúdo */
 const ALERT_ICONS = { info: 'info', success: 'circle-check', warning: 'triangle-alert', danger: 'circle-x' };
 function alertBox(tone, title, content, role = '') {
   return `<div class="alert alert-${tone}" ${role ? `role="${role}"` : ''}>${icon(ALERT_ICONS[tone], 22)}<div>${title ? `<div class="alert-title">${esc(title)}</div>` : ''}${content}</div></div>`;
 }
 
-function statusBadge(status) {
-  const s = MATCH_STATUS[status] ?? MATCH_STATUS.scheduled;
-  return `<span class="badge badge-${s.tone}">${esc(s.label)}</span>`;
-}
+/* Selos de situação de um jogo e de um campeonato */
 const CHAMP_STATUS = { planned: { label: 'Planejado', tone: 'info' }, in_progress: { label: 'Em andamento', tone: 'live' }, finished: { label: 'Finalizado', tone: 'success' } };
-function champBadge(status) {
-  const s = CHAMP_STATUS[status] ?? CHAMP_STATUS.planned;
-  return `<span class="badge badge-${s.tone}">${esc(s.label)}</span>`;
-}
+const toneBadge = ({ tone, label }) => `<span class="badge badge-${tone}">${esc(label)}</span>`;
+const statusBadge = (status) => toneBadge(MATCH_STATUS[status] ?? MATCH_STATUS.scheduled);
+const champBadge = (status) => toneBadge(CHAMP_STATUS[status] ?? CHAMP_STATUS.planned);
 
+/* Nome da equipe com a bolinha de cor (ou o texto da vaga ainda não definida) */
 function teamName(team, fallback) {
   if (!team) return `<span class="placeholder">${esc(fallback)}</span>`;
   return `<span class="team-cell"><span class="team-dot" style="background:${esc(team.color)}" aria-hidden="true"></span>${esc(team.name)}</span>`;
@@ -2626,6 +2499,7 @@ function tabsHtml(tabs, active, label, base) {
       ${t.icon ? icon(t.icon) : ''}${esc(t.label)}${t.count !== undefined ? ` <span class="badge badge-neutral no-dot">${t.count}</span>` : ''}
     </button>`).join('')}</div>`;
 }
+/* Liga os cliques e as teclas das abas */
 function bindTabs(root, onChange) {
   $$('[role="tablist"]', root).forEach((list) => {
     const tabs = $$('[role="tab"]', list);
@@ -2647,6 +2521,7 @@ function bindTabs(root, onChange) {
   });
 }
 
+/* Campo de busca com lupa e a dica da tecla / */
 function searchBox({ id, value, label, placeholder, shortcut = true }) {
   return `<div class="search">
     <label for="${id}" class="visually-hidden">${esc(label)}</label>
@@ -2656,10 +2531,12 @@ function searchBox({ id, value, label, placeholder, shortcut = true }) {
   </div>`;
 }
 
+/* Quadro de "nada por aqui" com ícone, texto e ações */
 function emptyState(iconName, title, text, actions = '') {
   return `<div class="empty">${icon(iconName, 48, 'empty-icon')}<h3 style="margin:0">${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${actions}</div>`;
 }
 
+/* Cabeçalho padrão das páginas internas */
 function pageHeader(eyebrow, title, lede, actions = '') {
   return `<header class="page-header"><div class="container spread" style="align-items:flex-end">
     <div>${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h1>${esc(title)}</h1>${lede ? `<p class="muted page-lede">${esc(lede)}</p>` : ''}</div>
@@ -2667,6 +2544,7 @@ function pageHeader(eyebrow, title, lede, actions = '') {
   </div></header>`;
 }
 
+/* Barra de progresso acessível (leitores de tela leem o valor) */
 function progressBar(done, total, label) {
   const pct = total ? (done / total) * 100 : 0;
   return `<div class="progress" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div>`;
@@ -2686,6 +2564,7 @@ const SURFACES = {
   'tenis-mesa': { bg: '#1A1A1A', court: '#1F4E8C', line: '#FFFFFF', label: 'Mesa de tênis de mesa vista de cima' },
 };
 
+/* Linhas de cada tipo de quadra, desenhadas em SVG */
 function courtLines(sport, s) {
   const L = `stroke="${s.line}" stroke-width="2" fill="none"`;
   const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
@@ -2727,6 +2606,7 @@ function courtLines(sport, s) {
   }
 }
 
+/* Ilustração da quadra de uma modalidade */
 function sportArt(sport = 'volei', { cls = '', decorative = false } = {}) {
   const s = SURFACES[sport] ?? SURFACES.volei;
   const a11y = decorative ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${esc(s.label)}"`;
@@ -2734,15 +2614,19 @@ function sportArt(sport = 'volei', { cls = '', decorative = false } = {}) {
   return `<svg viewBox="0 0 320 200" class="${cls}" preserveAspectRatio="xMidYMid slice" ${a11y}><rect width="320" height="200" fill="${s.bg}"/><g opacity="0.1">${stripes}</g>${courtLines(sport, s)}<rect x="0" y="192" width="320" height="8" fill="#C5EE3A"/></svg>`;
 }
 
+/* Logotipo do ArenaManager (o "A" em lima sobre o quadrado escuro) */
 function logo(withText = true) {
   return `<span class="logo"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="10" fill="var(--c-ink)"/><path d="M9 30 L20 9 L31 30" fill="none" stroke="var(--c-accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 23 H26" stroke="#F4F3EE" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="9" r="2.6" fill="#F4F3EE"/></svg>${withText ? '<span class="logo-text">Arena<span>Manager</span></span>' : ''}</span>`;
 }
 
 /* ======================================================================
  * MODELO DO CAMPEONATO (rascunho ↔ algoritmo ↔ objeto salvo)
+ * O montador trabalha com um "rascunho"; o algoritmo recebe uma entrada própria;
+ * o campeonato salvo junta os dois com os jogos gerados.
  * ====================================================================== */
 const TEAM_COLORS = ['#1B47C9', '#C2410C', '#126B43', '#7A2DB8', '#B42323', '#0F7C8C', '#8A6A00', '#3A4A5E', '#C2185B', '#2E7D32', '#5D4037', '#283593'];
 
+/* Rascunho vazio do montador, com valores iniciais razoáveis */
 function emptyDraft() {
   const today = todayISO();
   const custom = Prefs.data.durations && Prefs.data.durations.volei;
@@ -2756,6 +2640,7 @@ function emptyDraft() {
   };
 }
 
+/* Equipes do exemplo do enunciado */
 const EXAMPLE_TEAMS = [
   ['Tubarões do 3ºA', 'Profa. Marina Lopes'], ['Falcões do 3ºB', 'Prof. Rafael Dias'], ['Leoas do 2ºA', 'Profa. Carla Nunes'],
   ['Atlético 2ºB', 'Prof. Jonas Prado'], ['Furacão 1ºA', 'Profa. Elisa Rocha'], ['Pantera 1ºB', 'Prof. Diego Matos'],
@@ -2773,6 +2658,7 @@ function exampleDraft() {
   };
 }
 
+/* Converte o rascunho do montador na entrada do algoritmo */
 function toPlanInput(d) {
   const sim = Math.min(Number(d.courts) || 1, Number(d.settings.maxSimultaneous) || Number(d.courts) || 1);
   return {
@@ -2787,6 +2673,7 @@ function toPlanInput(d) {
   };
 }
 
+/* Aplica uma sugestão (mais quadras, mais dias...) ao rascunho, sem alterar o original */
 function applySuggestion(d, patch) {
   const next = clone(d);
   if (patch.format) next.format = patch.format;
@@ -2800,6 +2687,7 @@ function applySuggestion(d, patch) {
   return next;
 }
 
+/* Junta o rascunho e a tabela gerada no objeto que é salvo */
 function buildChampionship(d, plan) {
   return { ...clone(d), id: d.id || uid('camp'), matches: plan.matches, groups: plan.groups, generatedAt: new Date().toISOString() };
 }
@@ -2827,6 +2715,7 @@ function demoChampionship() {
   return ch;
 }
 
+/* "Quadra", "Campo" ou "Mesa", conforme a modalidade */
 function venueLabelOf(sportId) {
   const v = getSport(sportId).venueLabel;
   return v === 'campo' ? 'Campo' : v === 'mesa' ? 'Mesa' : 'Quadra';
@@ -2834,6 +2723,8 @@ function venueLabelOf(sportId) {
 
 /* ======================================================================
  * ESTADO GLOBAL DA INTERFACE
+ * S guarda o que precisa sobreviver entre redesenhos: usuário, página atual,
+ * formulários, montador e filtros de cada página.
  * ====================================================================== */
 const S = {
   user: null,
@@ -2847,6 +2738,7 @@ const S = {
   sched: { q: '', date: 'all', court: 'all', phase: 'all', status: 'all' },
 };
 
+/* Links do menu (auth: só aparece para quem entrou) */
 const NAV = [
   { to: '/', label: 'Início' },
   { to: '/painel', label: 'Painel', auth: true },
@@ -2856,6 +2748,7 @@ const NAV = [
   { to: '/ajuda', label: 'Ajuda' },
   { to: '/contato', label: 'Contato' },
 ];
+/* Atalhos de teclado e a tabela que os mostra */
 const SHORTCUTS = [
   ['?', 'Abrir esta lista de atalhos'],
   ['/', 'Ir para a barra de pesquisa da página'],
@@ -2866,6 +2759,16 @@ const SHORTCUTS = [
   ['Esc', 'Fechar diálogos e o menu'],
 ];
 
+function shortcutsTable(caption) {
+  return `<table class="table"><caption class="visually-hidden">${caption}</caption><thead><tr><th scope="col">Tecla</th><th scope="col">Ação</th></tr></thead><tbody>${SHORTCUTS.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* Redesenha só o cabeçalho (menu aberto/fechado, tema) */
+function rerenderHeader() {
+  withFocus(() => { $('.site-header').outerHTML = headerHtml(); });
+}
+
+/* Navega para outra página do site */
 function go(path) {
   if (`#${path}` === location.hash) route();
   else location.hash = `#${path}`;
@@ -2873,6 +2776,7 @@ function go(path) {
 
 /* ======================================================================
  * ESTRUTURA DA PÁGINA (cabeçalho, avisos, rodapé)
+ * Partes que aparecem em todas as páginas.
  * ====================================================================== */
 function headerHtml() {
   const u = S.user;
@@ -2901,6 +2805,7 @@ function headerHtml() {
   </header>`;
 }
 
+/* Rodapé */
 function footerHtml() {
   return `<footer class="site-footer">
     <div class="container footer-grid">
@@ -2917,15 +2822,17 @@ function footerHtml() {
   </footer>`;
 }
 
+/* Avisos abaixo do cabeçalho: dados salvos no navegador e armazenamento bloqueado */
 function bannersHtml() {
-  const out = [];
-  if (S.user) out.push(`<div class="demo-banner" role="note"><div class="container row">${icon('shield-alert', 20)}<span><strong>Dados salvos neste navegador:</strong> contas e campeonatos ficam só neste computador e navegador. Não use uma senha que você usa em outros sites.</span></div></div>`);
-  if (!storageOk) out.push(`<div class="demo-banner" role="note"><div class="container row">${icon('shield-alert', 20)}<span>Seu navegador bloqueou o armazenamento local: os dados serão perdidos ao fechar a página.</span></div></div>`);
-  return out.join('');
+  const banner = (text) => `<div class="demo-banner" role="note"><div class="container row">${icon('shield-alert', 20)}<span>${text}</span></div></div>`;
+  return (S.user ? banner('<strong>Dados salvos neste navegador:</strong> contas e campeonatos ficam só neste computador e navegador. Não use uma senha que você usa em outros sites.') : '')
+    + (storageOk ? '' : banner('Seu navegador bloqueou o armazenamento local: os dados serão perdidos ao fechar a página.'));
 }
 
 /* ======================================================================
  * PÁGINA INICIAL
+ * Cada página é uma função que devolve { title, html, mount }: o título da aba,
+ * o HTML e a função que liga os eventos depois que o HTML está na tela.
  * ====================================================================== */
 const FEATURES = [
   ['wand-sparkles', 'Montador automático', 'Informe equipes, quadras e horários. O sistema gera confrontos, rodadas e a programação completa.'],
@@ -2935,6 +2842,7 @@ const FEATURES = [
   ['file-down', 'Exporte e imprima', 'Programação em planilha CSV, impressão direta ou PDF pela impressão do navegador.'],
   ['accessibility', 'Acessível de verdade', 'Modo escuro, alto contraste, fonte ajustável, navegação por teclado e contraste WCAG 2.2 AA.'],
 ];
+/* Lista de benefícios */
 const BENEFITS = [
   'Planeje um campeonato inteiro em poucos minutos, sem planilhas paralelas.',
   'Mude quadras ou horários e veja na hora o impacto na programação.',
@@ -2943,14 +2851,17 @@ const BENEFITS = [
   'Funciona em computador, tablet e celular — inclusive na beira da quadra.',
   'Regras de cada modalidade com a entidade oficial e a fonte indicadas.',
 ];
+/* Depoimentos fictícios (identificados como tal na página) */
 const TESTIMONIALS = [
   ['Organizei os jogos interclasses com 12 turmas e 3 quadras sem nenhum choque de horário.', 'Profª. Helena M.', 'Professora de Educação Física (personagem fictícia)'],
   ['O aviso de falta de horário com sugestão de mais um dia salvou nosso torneio de beach tennis.', 'Caio R.', 'Organizador de torneios amadores (personagem fictício)'],
   ['Lançar o placar set a set e ver a classificação mudar na hora deixou o evento muito mais profissional.', 'Juliana P.', 'Coordenadora de liga universitária (personagem fictícia)'],
 ];
 
+/* Valores da demonstração interativa */
 const demoState = { teams: 8, courts: 2, format: 'groups-knockout', duration: 45, interval: 15 };
 
+/* Roda o algoritmo de verdade com os valores da demonstração e desenha a linha do tempo das quadras */
 function demoOutputHtml() {
   const d = demoState;
   const plan = planChampionship({
@@ -2977,6 +2888,7 @@ function demoOutputHtml() {
     : `<p class="demo-verdict ok">${icon('circle-check', 20)} Tudo cabe no dia, sem conflitos.</p>`}`;
 }
 
+/* Página inicial: topo, funcionalidades, carrossel, demonstração, como funciona, depoimentos e chamada final */
 function pageHome() {
   const createHref = S.user ? '#/campeonatos/novo' : '#/cadastro';
   const games = [['10:00', 1, 'Tubarões', 'Atlético', true], ['10:00', 2, 'Leoas', 'Falcões'], ['11:00', 1, 'Furacão', 'Titãs']];
@@ -3091,7 +3003,9 @@ function pageHome() {
     </div>
   </section>`;
 
+  // Liga os eventos: controles da demonstração e o carrossel (setas, bolinhas e teclado)
   function mount(root) {
+    // Cada mudança nos controles roda o algoritmo de novo e redesenha a demonstração
     root.addEventListener('input', (e) => {
       const k = e.target.dataset.demo;
       if (!k) return;
@@ -3101,7 +3015,6 @@ function pageHome() {
       if (k === 'courts') $('#demo-courts-v').textContent = demoState.courts;
       $('#demo-output').innerHTML = demoOutputHtml();
     });
-    root.addEventListener('change', (e) => { if (e.target.dataset.demo === 'format') { demoState.format = e.target.value; $('#demo-output').innerHTML = demoOutputHtml(); } });
     // carrossel
     const track = $('#carousel-track');
     const slides = () => [...track.children];
@@ -3127,12 +3040,15 @@ function pageHome() {
 
 /* ======================================================================
  * LOGIN, CADASTRO E RECUPERAÇÃO DE SENHA
+ * Validam no navegador antes de chamar Auth, mostram o erro em cada campo e
+ * levam o foco ao primeiro campo com problema.
  * ====================================================================== */
 function passwordChecklist(p) {
   const checks = [['Pelo menos 8 caracteres', (p ?? '').length >= 8], ['Pelo menos uma letra', /[A-Za-zÀ-ÿ]/.test(p ?? '')], ['Pelo menos um número', /\d/.test(p ?? '')]];
   return `<ul class="pw-checklist list-plain" id="pw-checklist" aria-label="Requisitos da senha">${checks.map(([l, ok]) => `<li class="${ok ? 'ok' : ''}">${icon(ok ? 'check' : 'x', 14)}${l}<span class="visually-hidden">${ok ? ': atendido' : ': pendente'}</span></li>`).join('')}</ul>`;
 }
 
+/* Moldura das páginas de conta: ilustração à esquerda e formulário à direita */
 function authShell(title, subtitle, iconName, body, footer) {
   return `<div class="auth-page">
     <div class="auth-art" aria-hidden="true">${sportArt('basquete', { decorative: true })}<div class="auth-art-caption">${logo()}<p>Tabelas, horários e resultados em um só lugar.</p></div></div>
@@ -3145,13 +3061,21 @@ function authShell(title, subtitle, iconName, body, footer) {
   </div>`;
 }
 
+/* Atualiza a lista de requisitos enquanto a senha é digitada */
+function bindChecklist(form) {
+  form.password.addEventListener('input', () => { $('#pw-checklist').outerHTML = passwordChecklist(form.password.value); });
+}
+
+/* Estado de um formulário simples (valores, erros, mensagem), guardado entre redesenhos */
 function formState(key, initial) {
   if (!S.forms[key]) S.forms[key] = { values: { ...initial }, errors: {}, message: '', busy: false, done: null };
   return S.forms[key];
 }
+/* Mensagem geral de erro no topo do formulário */
 function formSummary(f) {
   return f.message ? `<div id="form-summary" tabindex="-1">${alertBox('danger', '', esc(f.message), 'alert')}</div>` : '';
 }
+/* Leva o foco ao primeiro campo com erro */
 function focusFirstError(f) {
   requestAnimationFrame(() => {
     const k = Object.keys(f.errors)[0];
@@ -3159,6 +3083,12 @@ function focusFirstError(f) {
     if (el) el.focus();
   });
 }
+/* Mostra o erro devolvido por Auth no formulário */
+function failForm(f, err) {
+  f.busy = false; f.errors = err.fields || {}; f.message = err.message;
+  rerenderPage(); focusFirstError(f);
+}
+/* Valores de todos os campos de um formulário */
 function readForm(form) {
   const out = {};
   for (const el of form.elements) {
@@ -3168,6 +3098,7 @@ function readForm(form) {
   return out;
 }
 
+/* Página Entrar */
 function pageLogin() {
   const f = formState('login', { email: '', password: '' });
   const html = authShell('Entrar', 'Acesse seus campeonatos.', 'log-in', `
@@ -3178,6 +3109,7 @@ function pageLogin() {
       <a href="#/recuperar-senha">Esqueci minha senha</a>
       <button type="submit" class="btn btn-primary btn-lg btn-block" ${f.busy ? 'disabled aria-busy="true"' : ''}>${f.busy ? '<span class="spinner" aria-hidden="true"></span>Entrando…' : 'Entrar'}</button>
     </form>`, '<p>Ainda não tem conta? <a href="#/cadastro">Criar conta</a></p>');
+  // Valida o formulário e tenta entrar; erros voltam para os campos
   function mount() {
     $('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3195,13 +3127,14 @@ function pageLogin() {
         go(S.redirectAfterLogin || '/painel');
         S.redirectAfterLogin = null;
       } catch (err) {
-        f.busy = false; f.errors = err.fields || {}; f.message = err.message; rerenderPage(); focusFirstError(f);
+        failForm(f, err);
       }
     });
   }
   return { title: 'Entrar', html, mount };
 }
 
+/* Página Criar conta */
 function pageRegister() {
   const f = formState('register', { name: '', email: '', terms: false });
   const html = authShell('Criar conta', 'Gratuito. Leva menos de um minuto.', 'user-plus', `
@@ -3218,9 +3151,10 @@ function pageRegister() {
       </div>
       <button type="submit" class="btn btn-primary btn-lg btn-block" ${f.busy ? 'disabled aria-busy="true"' : ''}>${f.busy ? '<span class="spinner" aria-hidden="true"></span>Criando conta…' : 'Criar conta'}</button>
     </form>`, '<p>Já tem conta? <a href="#/entrar">Entrar</a></p>');
+  // Valida tudo antes de criar a conta (nome, e-mail, senha, confirmação e aceite)
   function mount() {
     const form = $('#register-form');
-    form.password.addEventListener('input', () => { $('#pw-checklist').outerHTML = passwordChecklist(form.password.value); });
+    bindChecklist(form);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = readForm(form);
@@ -3240,13 +3174,14 @@ function pageRegister() {
         notify('Conta criada! Vamos montar seu primeiro campeonato.');
         go('/painel');
       } catch (err) {
-        f.busy = false; f.errors = err.fields || {}; f.message = err.message; rerenderPage(); focusFirstError(f);
+        failForm(f, err);
       }
     });
   }
   return { title: 'Criar conta', html, mount };
 }
 
+/* Página Recuperar senha (mostra o link na tela, pois não há envio de e-mail) */
 function pageForgot() {
   const f = formState('forgot', { email: '' });
   const body = f.done !== null
@@ -3258,6 +3193,7 @@ function pageForgot() {
         ${field({ label: 'E-mail', id: 'forgot-email', name: 'email', type: 'email', value: f.values.email, error: f.errors.email, required: true, attrs: 'autocomplete="email"' })}
         <button type="submit" class="btn btn-primary btn-lg btn-block">Enviar link</button></form>`;
   const html = authShell('Recuperar senha', 'Informe o e-mail da sua conta para redefinir a senha.', 'key-round', body, '<p><a href="#/entrar">Voltar para o login</a></p>');
+  // Gera o link de redefinição e mostra na tela
   function mount() {
     const form = $('#forgot-form');
     if (!form) return;
@@ -3275,6 +3211,7 @@ function pageForgot() {
   return { title: 'Recuperar senha', html, mount, onLeave: () => { delete S.forms.forgot; } };
 }
 
+/* Página Nova senha (aberta pelo link de redefinição) */
 function pageReset() {
   const f = formState('reset', {});
   const token = S.query.get('token') || '';
@@ -3287,9 +3224,10 @@ function pageReset() {
       ${passwordField({ label: 'Confirme a nova senha', id: 'reset-confirm', name: 'confirm', error: f.errors.confirm, required: true, autocomplete: 'new-password' })}
       <button type="submit" class="btn btn-primary btn-lg btn-block" ${token ? '' : 'disabled'}>Salvar nova senha</button>
     </form>`, '<p><a href="#/recuperar-senha">Pedir novo link</a></p>');
+  // Confere a nova senha e a grava se o link ainda for válido
   function mount() {
     const form = $('#reset-form');
-    form.password.addEventListener('input', () => { $('#pw-checklist').outerHTML = passwordChecklist(form.password.value); });
+    bindChecklist(form);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       f.errors = {};
@@ -3302,7 +3240,7 @@ function pageReset() {
         delete S.forms.reset;
         notify('Senha alterada. Entre com a nova senha.');
         go('/entrar');
-      } catch (err) { f.errors = err.fields || {}; f.message = err.message; rerenderPage(); focusFirstError(f); }
+      } catch (err) { failForm(f, err); }
     });
   }
   return { title: 'Redefinir senha', html, mount, onLeave: () => { delete S.forms.reset; } };
@@ -3310,6 +3248,7 @@ function pageReset() {
 
 /* ======================================================================
  * PAINEL
+ * Resumo de todos os campeonatos do usuário.
  * ====================================================================== */
 function relativeTime(iso) {
   const diff = (Date.now() - Date.parse(iso)) / 1000;
@@ -3319,10 +3258,12 @@ function relativeTime(iso) {
   return new Date(iso).toLocaleDateString('pt-BR');
 }
 
+/* Campeonatos do usuário com o estado calculado de cada um */
 function championshipsWithState() {
   return Repo.list(S.user.id).map((c) => ({ c, st: resolveChampionship(c) }));
 }
 
+/* Salva o campeonato e registra a atividade no histórico */
 function saveChampionship(ch, activity) {
   const res = Repo.save(S.user.id, ch);
   if (activity) Repo.log(S.user.id, { ...activity, championshipId: res.championship.id });
@@ -3330,6 +3271,7 @@ function saveChampionship(ch, activity) {
   return res;
 }
 
+/* Cria o campeonato de exemplo e abre a página dele */
 function loadDemoChampionship() {
   const ch = demoChampionship();
   saveChampionship(ch, { type: 'created', text: `Campeonato de exemplo “${ch.name}” criado` });
@@ -3337,12 +3279,13 @@ function loadDemoChampionship() {
   go(`/campeonatos/${ch.id}`);
 }
 
+/* Painel: indicadores, próximos jogos, gráfico de andamento, campeonatos e atividades */
 function pageDashboard() {
   const items = championshipsWithState();
   const acts = Repo.activities(S.user.id);
   const all = items.flatMap(({ c, st }) => st.matches.map((m) => ({ m, c, st })));
   const upcoming = all.filter(({ m }) => m.date && ['scheduled', 'in_progress', 'waiting'].includes(m.status))
-    .sort((a, b) => absoluteMinutes(a.m.date, a.m.start) - absoluteMinutes(b.m.date, b.m.start));
+    .sort((a, b) => byStart(a.m, b.m));
   const kpis = [
     ['Campeonatos criados', items.length, 'trophy'],
     ['Em andamento', items.filter((i) => i.st.status === 'in_progress').length, 'circle-play'],
@@ -3401,10 +3344,12 @@ function pageDashboard() {
 
 /* ======================================================================
  * LISTA DE CAMPEONATOS
+ * Cartões com busca, filtros por modalidade e status, ordenação e exclusão.
  * ====================================================================== */
 function pageChampionships() {
   const L = S.list;
   const items = championshipsWithState();
+  // Lista filtrada (busca, status, modalidade) e ordenada; redesenhada a cada filtro
   const listHtml = () => {
     const term = normalize(L.q.trim());
     const filtered = items
@@ -3419,7 +3364,7 @@ function pageChampionships() {
         <div class="champ-card-body">
           <div class="spread"><span class="badge badge-neutral no-dot">${esc(getSport(c.sport).name)}</span>${champBadge(st.status)}</div>
           <h2 id="ch-${c.id}" class="champ-card-title">${esc(c.name)}</h2>
-          <ul class="list-plain champ-meta"><li>${icon('calendar-days', 16)}${formatDateBR(c.startDate)}${c.endDate !== c.startDate ? ` a ${formatDateBR(c.endDate)}` : ''}</li><li>${icon('users', 16)}${c.teams.length} equipes · ${esc(getFormat(c.format).short)}</li></ul>
+          <ul class="list-plain champ-meta"><li>${icon('calendar-days', 16)}${periodBR(c.startDate, c.endDate)}</li><li>${icon('users', 16)}${c.teams.length} equipes · ${esc(getFormat(c.format).short)}</li></ul>
           ${progressBar(st.progress.finished, st.progress.total, 'Jogos finalizados')}
           <p class="muted champ-progress">${st.progress.finished} de ${st.progress.total} jogos finalizados</p>
           <div class="row champ-actions">
@@ -3443,6 +3388,7 @@ function pageChampionships() {
       </div>
       <div id="list-results">${listHtml()}</div>
     </div>`;
+  // Filtros, ordenação e exclusão com confirmação
   function mount(root) {
     const refresh = () => { $('#list-results').innerHTML = listHtml(); };
     $('#list-q').addEventListener('input', (e) => { L.q = e.target.value; refresh(); });
@@ -3470,10 +3416,12 @@ function pageChampionships() {
 
 /* ======================================================================
  * MONTADOR DE CAMPEONATOS (5 etapas)
+ * Informações gerais → equipes → configuração dos jogos → formato → gerar.
+ * Cada etapa é uma função que devolve HTML a partir do estado w (rascunho, erros, plano gerado).
  * ====================================================================== */
 const STEPS = ['Informações gerais', 'Equipes', 'Configuração dos jogos', 'Formato', 'Gerar campeonato'];
 
-function getPath(obj, path) { return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj); }
+/* Grava um valor em um caminho como "settings.interval" (usado pelos campos com data-bind) */
 function setPath(obj, path, value) {
   const keys = path.split('.');
   let o = obj;
@@ -3481,10 +3429,12 @@ function setPath(obj, path, value) {
   o[keys[keys.length - 1]] = value;
 }
 
+/* Formulário de equipe vazio, já com a próxima cor sugerida */
 function emptyTeamForm(w) {
   return { id: null, name: '', responsible: '', category: w.draft.category, color: TEAM_COLORS[w.draft.teams.length % TEAM_COLORS.length], logo: null };
 }
 
+/* Estado inicial do montador: campeonato em edição, rascunho salvo ou rascunho novo */
 function initWizard(editingId) {
   let draft;
   let recovered = false;
@@ -3502,6 +3452,7 @@ function initWizard(editingId) {
   return w;
 }
 
+/* Marca o rascunho como alterado e o salva no navegador (com 300 ms de espera) */
 function markDirty(w) {
   w.dirty = true;
   w.plan = null;
@@ -3593,6 +3544,7 @@ function stepTeamsHtml(w) {
   </div>`;
 }
 
+/* Lê a imagem da logo e a reduz para 128×128 px (em PNG) */
 function readLogo(file) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) { reject(new Error('Escolha um arquivo de imagem (PNG, JPG, SVG ou WebP).')); return; }
@@ -3631,6 +3583,7 @@ function capacityHtml(w) {
     <p class="muted" style="margin-top:var(--sp-3)">Cada horário ocupa ${esc(d.settings.matchDuration)} min de jogo + ${esc(d.settings.interval)} min de intervalo, das ${esc(d.dayStart)} às ${esc(d.dayEnd)}, em ${plural(cap.days, 'dia', 'dias')}${d.settings.breaks.length ? `, descontando ${d.settings.breaks.length} descanso(s)` : ''}.</p>`;
 }
 
+/* Etapa 3: tempos, descansos, placar e base de duração por modalidade */
 function stepGamesHtml(w) {
   const d = w.draft; const e = w.errors; const s = d.settings;
   const sport = getSport(d.sport);
@@ -3706,6 +3659,7 @@ function formatSummaryHtml(w) {
   </dl>`;
 }
 
+/* Etapa 4: escolha do formato, opções e grupos personalizados */
 function stepFormatHtml(w) {
   const d = w.draft; const o = d.formatOptions; const n = d.teams.length;
   const usesGroups = d.format === 'groups-knockout' || d.format === 'custom-groups';
@@ -3765,6 +3719,7 @@ function reviewHtml(d) {
   </dl>`;
 }
 
+/* Etapa 5: resumo, botão de gerar e o resultado (capacidade, sugestões e prévia) */
 function stepGenerateHtml(w) {
   const d = w.draft; const p = w.plan;
   const existing = w.editingId ? Repo.get(S.user.id, w.editingId) : null;
@@ -3856,6 +3811,7 @@ function withFocus(fn) {
   }
 }
 
+/* Página do montador (criar ou editar campeonato) */
 function pageWizard(params) {
   const editingId = params[0] || null;
   if (!S.wizard || S.wizard.editingId !== editingId) S.wizard = initWizard(editingId);
@@ -3869,15 +3825,21 @@ function pageWizard(params) {
     editingId ? '' : `<button type="button" class="btn" data-action="example">${icon('sparkles')}Preencher com exemplo</button><button type="button" class="btn btn-ghost" data-action="discard">${icon('trash-2')}Descartar rascunho</button>`)}
     <div class="container page-body" id="wizard">${wizardBodyHtml(w)}</div>`;
 
+  // Marca o rascunho como alterado e redesenha a etapa
+  const changed = () => { markDirty(w); renderBody(); };
+
+  // Redesenha a etapa atual mantendo o foco no mesmo campo
   function renderBody(focusHeading = false) {
     withFocus(() => { $('#wizard').innerHTML = wizardBodyHtml(w); });
     if (focusHeading) { const h = $('#step-title'); if (h) h.focus(); }
   }
+  // Atualiza só os quadros de cálculo ao vivo (capacidade e formato), sem tirar o cursor do campo
   function refreshLive() {
     const cap = $('#live-capacity'); if (cap) cap.innerHTML = capacityHtml(w);
     const fs = $('#live-format'); if (fs) fs.innerHTML = formatSummaryHtml(w);
   }
 
+  // Vai para outra etapa; para avançar, todas as etapas no caminho precisam estar válidas
   function goTo(target) {
     if (target < 0 || target > 4) return;
     if (target > w.step) {
@@ -3899,6 +3861,7 @@ function pageWizard(params) {
     window.scrollTo(0, 0);
   }
 
+  // Roda o algoritmo completo (com um instante de "Gerando…" na tela) e avisa o resultado
   function generate() {
     w.generating = true;
     renderBody();
@@ -3933,6 +3896,7 @@ function pageWizard(params) {
     go(`/campeonatos/${res.championship.id}`);
   }
 
+  // Na edição: salva nome, local, equipes etc. sem gerar a tabela de novo
   function saveInfoOnly() {
     const errs = { ...STEP_VALIDATORS[0](w.draft), ...STEP_VALIDATORS[1](w.draft) };
     if (Object.keys(errs).length) { w.errors = errs; w.step = 0; renderBody(); return; }
@@ -3944,6 +3908,7 @@ function pageWizard(params) {
     go(`/campeonatos/${existing.id}`);
   }
 
+  // Adiciona ou edita a equipe do formulário
   function submitTeam() {
     const f = w.teamForm;
     w.teamErrors = validateTeamForm(f, w.draft.teams);
@@ -3963,12 +3928,13 @@ function pageWizard(params) {
     }
     w.teamForm = emptyTeamForm(w);
     w.teamErrors = {}; w.logoError = ''; w.errors = {};
-    markDirty(w);
-    renderBody();
+    changed();
     const el = $('#team-name'); if (el) el.focus();
   }
 
+  // Eventos do montador, todos delegados à área da página
   function mount(root) {
+    // Digitação: grava no rascunho pelo atributo data-bind (ou nos campos especiais de equipe, pontos, duração e quadras)
     root.addEventListener('input', (e) => {
       const t = e.target;
       if (t.dataset.bind) {
@@ -3996,30 +3962,27 @@ function pageWizard(params) {
         markDirty(w);
       }
     });
+    // Mudanças que redesenham a etapa: modalidade, formato, grupos, logo e descansos
     root.addEventListener('change', async (e) => {
       const t = e.target;
       if (t.dataset.special === 'sport') {
         const duration = getDurationTable(Prefs.data.durations).find((s) => s.id === t.value).duration;
         Object.assign(w.draft, { sport: t.value, scoringOverrides: {}, pointsConfig: null });
         w.draft.settings.matchDuration = duration;
-        markDirty(w);
-        renderBody();
+        changed();
         notify(`Duração estimada ajustada para ${duration} min (sugestão do sistema, editável na etapa 3).`, { type: 'info' });
       } else if (t.dataset.special === 'format') {
         w.draft.format = t.value;
         if (t.value === 'custom-groups' && !w.draft.formatOptions.groups) w.draft.formatOptions.groups = distributeGroups(w.draft.teams.map((x) => x.id), w.draft.formatOptions.groupsCount || 2);
         w.errors = {};
-        markDirty(w);
-        renderBody();
+        changed();
       } else if (t.dataset.assign) {
         const groups = w.draft.formatOptions.groups || distributeGroups(w.draft.teams.map((x) => x.id), 2);
         w.draft.formatOptions.groups = groups.map((g) => ({ ...g, teamIds: g.id === t.value ? [...g.teamIds.filter((x) => x !== t.dataset.assign), t.dataset.assign] : g.teamIds.filter((x) => x !== t.dataset.assign) }));
-        markDirty(w);
-        renderBody();
+        changed();
       } else if (t.dataset.actionChange === 'cg-count') {
         w.draft.formatOptions.groups = distributeGroups(w.draft.teams.map((x) => x.id), Math.max(1, Math.min(16, Number(t.value) || 1)));
-        markDirty(w);
-        renderBody();
+        changed();
       } else if (t.id === 'team-logo') {
         const file = t.files && t.files[0];
         w.logoError = '';
@@ -4034,6 +3997,7 @@ function pageWizard(params) {
       }
     });
     root.addEventListener('submit', (e) => { if (e.target.id === 'team-form') { e.preventDefault(); submitTeam(); } });
+    // Botões: navegação entre etapas, cores, equipes, descansos, sugestões e as ações com data-action
     root.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -4047,11 +4011,11 @@ function pageWizard(params) {
         const before = clone(w.draft.teams);
         w.draft.teams = w.draft.teams.filter((t) => t.id !== team.id);
         if (w.teamForm.id === team.id) w.teamForm = emptyTeamForm(w);
-        markDirty(w); renderBody();
-        notify(`Equipe “${team.name}” excluída.`, { action: { label: 'Desfazer', onClick: () => { w.draft.teams = before; markDirty(w); renderBody(); } } });
+        changed();
+        notify(`Equipe “${team.name}” excluída.`, { action: { label: 'Desfazer', onClick: () => { w.draft.teams = before; changed(); } } });
         return;
       }
-      if (b.dataset.removeBreak !== undefined) { w.draft.settings.breaks.splice(Number(b.dataset.removeBreak), 1); markDirty(w); renderBody(); return; }
+      if (b.dataset.removeBreak !== undefined) { w.draft.settings.breaks.splice(Number(b.dataset.removeBreak), 1); changed(); return; }
       if (b.dataset.suggestion !== undefined) {
         const sg = w.plan.suggestions[Number(b.dataset.suggestion)];
         const before = clone(w.draft);
@@ -4066,7 +4030,7 @@ function pageWizard(params) {
         case 'example':
           S.wizard = initWizard(null); Object.assign(w, S.wizard, { draft: exampleDraft(), recovered: false }); S.wizard = w;
           w.teamForm = emptyTeamForm(w);
-          markDirty(w); renderBody();
+          changed();
           notify('Exemplo carregado: vôlei, 08h às 18h, 2 quadras, 8 equipes, 45 min + 15 min de intervalo.', { type: 'info' });
           break;
         case 'discard': {
@@ -4082,19 +4046,19 @@ function pageWizard(params) {
           const start = w.draft.teams.length;
           const missing = Math.max(0, w.draft.expectedTeams - start);
           for (let i = 0; i < missing; i++) w.draft.teams.push({ id: uid('team'), name: `Equipe ${start + i + 1}`, responsible: 'A definir', category: w.draft.category, color: TEAM_COLORS[(start + i) % TEAM_COLORS.length], logo: null });
-          w.errors = {}; markDirty(w); renderBody();
+          w.errors = {}; changed();
           notify(`${missing} equipes criadas com nomes provisórios. Você pode editá-las a qualquer momento.`);
           break;
         }
         case 'team-shuffle':
           for (let i = w.draft.teams.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [w.draft.teams[i], w.draft.teams[j]] = [w.draft.teams[j], w.draft.teams[i]]; }
-          markDirty(w); renderBody(); notify('Ordem das equipes sorteada.');
+          changed(); notify('Ordem das equipes sorteada.');
           break;
-        case 'use-team-count': w.draft.expectedTeams = w.draft.teams.length; markDirty(w); renderBody(); break;
+        case 'use-team-count': w.draft.expectedTeams = w.draft.teams.length; changed(); break;
         case 'logo-remove': w.teamForm.logo = null; renderBody(); break;
-        case 'add-break': w.draft.settings.breaks.push({ start: '12:00', end: '13:00', label: 'Almoço' }); markDirty(w); renderBody(); break;
-        case 'reset-durations': Prefs.set({ durations: {} }); w.draft.settings.matchDuration = getSport(w.draft.sport).defaultDuration; markDirty(w); renderBody(); break;
-        case 'cg-redistribute': w.draft.formatOptions.groups = distributeGroups(w.draft.teams.map((x) => x.id), (w.draft.formatOptions.groups || []).length || 2); markDirty(w); renderBody(); break;
+        case 'add-break': w.draft.settings.breaks.push({ start: '12:00', end: '13:00', label: 'Almoço' }); changed(); break;
+        case 'reset-durations': Prefs.set({ durations: {} }); w.draft.settings.matchDuration = getSport(w.draft.sport).defaultDuration; changed(); break;
+        case 'cg-redistribute': w.draft.formatOptions.groups = distributeGroups(w.draft.teams.map((x) => x.id), (w.draft.formatOptions.groups || []).length || 2); changed(); break;
         case 'generate': generate(); break;
         case 'save': save(); break;
         case 'save-info': saveInfoOnly(); break;
@@ -4107,12 +4071,15 @@ function pageWizard(params) {
 
 /* ======================================================================
  * PÁGINA DO CAMPEONATO (programação, resultados, classificação, chave, equipes)
+ * Tudo é recalculado a partir dos resultados salvos (resolveChampionship), então
+ * lançar um placar já atualiza tabela, chave e próximos jogos.
  * ====================================================================== */
 function sideHtml(m, side, ctx) {
   const teamId = side === 'home' ? m.homeTeamId : m.awayTeamId;
   const team = teamId ? ctx.teamsById.get(teamId) : null;
   return teamName(team, participantLabel(side === 'home' ? m.home : m.away, teamId, ctx));
 }
+/* Placar em texto ("3 × 1", com o desempate entre parênteses) */
 function scoreText(m) {
   if (!m.result) return '';
   const base = `${m.result.home} × ${m.result.away}`;
@@ -4155,6 +4122,7 @@ function scheduleTableHtml(matches, ctx, { venue = 'Quadra', caption = 'Programa
   </table></div>`;
 }
 
+/* Tabela de classificação de um grupo ou da liga */
 function standingsTableHtml(title, rows, ctx, scoring, allowDraw, complete) {
   const isSets = scoring.type === 'sets';
   const sign = (n) => (n > 0 ? `+${n}` : n);
@@ -4176,6 +4144,7 @@ function standingsTableHtml(title, rows, ctx, scoring, allowDraw, complete) {
     </table></div></div>`;
 }
 
+/* Chave do mata-mata: uma coluna por fase (ou chave superior, inferior e final) */
 function bracketHtml(matches, ctx) {
   const sections = [
     ['main', null, matches.filter((m) => m.stage === 'knockout' || m.stage === 'third')],
@@ -4206,6 +4175,7 @@ function bracketHtml(matches, ctx) {
   }).join('')}</div>`;
 }
 
+/* Cartão de um jogo na aba Resultados */
 function matchCardHtml(m, ctx, venue) {
   return `<li class="match-card status-${m.status}">
     <div class="match-card-top"><span class="match-no">Jogo ${m.number}</span><span class="muted">${esc(m.phase)}</span>${statusBadge(m.status)}</div>
@@ -4217,6 +4187,7 @@ function matchCardHtml(m, ctx, venue) {
     </div></li>`;
 }
 
+/* Abas da página do campeonato */
 const DETAIL_TABS = [
   { id: 'programacao', label: 'Programação', icon: 'calendar-days' },
   { id: 'resultados', label: 'Resultados', icon: 'clipboard-list' },
@@ -4225,6 +4196,7 @@ const DETAIL_TABS = [
   { id: 'equipes', label: 'Equipes', icon: 'users' },
 ];
 
+/* Página do campeonato com as cinco abas, a edição de jogos e o registro de resultados */
 function pageDetail(params) {
   const id = params[0];
   const ch = Repo.get(S.user.id, id);
@@ -4242,15 +4214,16 @@ function pageDetail(params) {
   const issues = validateSchedule(st.matches, cfg, { teamName: st.teamName, matchLabel: (m) => `Jogo ${m.number}` });
   const issuesByMatch = new Map();
   issues.forEach((i) => i.matchIds.forEach((mid) => issuesByMatch.set(mid, [...(issuesByMatch.get(mid) || []), i])));
-  const pending = st.matches.filter((m) => ['scheduled', 'in_progress'].includes(m.status)).sort((a, b) => absoluteMinutes(a.date, a.start) - absoluteMinutes(b.date, b.start));
+  const pending = st.matches.filter((m) => ['scheduled', 'in_progress'].includes(m.status)).sort(byStart);
   const finished = st.matches.filter((m) => m.status === 'finished').sort((a, b) => b.number - a.number);
   const waiting = st.matches.filter((m) => ['waiting', 'unscheduled'].includes(m.status));
   const errors = issues.filter((i) => i.severity === 'error');
   const hasDraws = scoring.type === 'goals' && scoring.allowDraw;
-  const subtitle = `${sport.name} · ${ch.venue} · ${formatDateBR(ch.startDate)}${ch.endDate !== ch.startDate ? ` a ${formatDateBR(ch.endDate)}` : ''} · ${getFormat(ch.format).name}`;
+  const subtitle = `${sport.name} · ${ch.venue} · ${periodBR(ch.startDate, ch.endDate)} · ${getFormat(ch.format).name}`;
   const t = (tid) => st.teamsById.get(tid);
   const F = S.sched;
 
+  // Barra de filtros da programação (data, quadra, fase, status e busca)
   const scheduleFilters = () => {
     const dates = [...new Set(st.matches.filter((m) => m.date).map((m) => m.date))].sort();
     const courts = [...new Set(st.matches.filter((m) => m.court).map((m) => m.court))].sort((a, b) => a - b);
@@ -4266,6 +4239,7 @@ function pageDetail(params) {
       </div></div>`;
   };
 
+  // Conteúdo da aba escolhida
   let panel = '';
   if (tab === 'programacao') {
     panel = `<div class="spread no-print" style="margin-bottom:var(--sp-3)">
@@ -4300,7 +4274,7 @@ function pageDetail(params) {
     panel = `<ul class="team-grid list-plain">${ch.teams.map((team, i) => {
       const played = st.matches.filter((m) => m.result && (m.homeTeamId === team.id || m.awayTeamId === team.id));
       const wins = played.filter((m) => (m.result.winner === 'home' ? m.homeTeamId : m.result.winner === 'away' ? m.awayTeamId : null) === team.id).length;
-      const next = st.matches.filter((m) => !m.result && m.date && (m.homeTeamId === team.id || m.awayTeamId === team.id)).sort((a, b) => absoluteMinutes(a.date, a.start) - absoluteMinutes(b.date, b.start))[0];
+      const next = st.matches.filter((m) => !m.result && m.date && (m.homeTeamId === team.id || m.awayTeamId === team.id)).sort(byStart)[0];
       const group = (ch.groups || []).find((g) => g.teamIds.includes(team.id));
       return `<li class="card team-profile" style="--team:${esc(team.color)}">
         <div class="row" style="flex-wrap:nowrap"><span class="team-avatar lg" style="background:${esc(team.color)}" aria-hidden="true">${team.logo ? `<img src="${esc(team.logo)}" alt="">` : esc(team.name[0])}</span>
@@ -4313,6 +4287,7 @@ function pageDetail(params) {
   }
 
   const tabs = DETAIL_TABS.map((x) => (x.id === 'resultados' ? { ...x, count: pending.length } : x));
+  // Topo do campeonato, faixa do campeão, avisos de conflito, abas e o painel
   const html = `
     <header class="champ-hero">
       <div class="champ-hero-art" aria-hidden="true">${sportArt(ch.sport, { decorative: true })}</div>
@@ -4324,7 +4299,7 @@ function pageDetail(params) {
             <h1>${esc(ch.name)}</h1>
             <ul class="list-plain champ-hero-meta">
               <li>${icon('map-pin', 16)}${esc(ch.venue)} · ${ch.courts} ${ch.courts === 1 ? venue.toLowerCase() : `${venue.toLowerCase()}s`}</li>
-              <li>${icon('calendar-days', 16)}${formatDateBR(ch.startDate)}${ch.endDate !== ch.startDate ? ` a ${formatDateBR(ch.endDate)}` : ''} · ${esc(ch.dayStart)}–${esc(ch.dayEnd)}</li>
+              <li>${icon('calendar-days', 16)}${periodBR(ch.startDate, ch.endDate)} · ${esc(ch.dayStart)}–${esc(ch.dayEnd)}</li>
               <li>${icon('users', 16)}${ch.teams.length} equipes · ${esc(getFormat(ch.format).name)}</li>
             </ul>
           </div>
@@ -4345,6 +4320,7 @@ function pageDetail(params) {
   const persist = (next, activity) => saveChampionship(next, activity);
   const reload = () => rerenderPage();
 
+  // Janela de resultado: placar por gols (com desempate no mata-mata) ou por sets, validado pela regra da modalidade
   function openResult(matchId) {
     const m = st.byId.get(matchId);
     if (!m || !m.homeTeamId || !m.awayTeamId) return;
@@ -4361,16 +4337,23 @@ function pageDetail(params) {
       ? { home: state.home === '' ? NaN : Number(state.home), away: state.away === '' ? NaN : Number(state.away), tiebreak: state.tbHome !== '' || state.tbAway !== '' ? { home: state.tbHome === '' ? NaN : Number(state.tbHome), away: state.tbAway === '' ? NaN : Number(state.tbAway) } : null }
       : { sets: state.sets.map((s) => ({ home: s.home === '' ? '' : Number(s.home), away: s.away === '' ? '' : Number(s.away) })) });
 
+    // Placar do topo: gols de cada lado, ou sets vencidos contados a partir dos sets preenchidos
+    const boardText = () => {
+      if (scoring.type === 'goals') return `${state.home === '' ? '–' : state.home} : ${state.away === '' ? '–' : state.away}`;
+      const won = state.sets.reduce((acc, s) => (s.home === '' || s.away === '' || Number(s.home) === Number(s.away) ? acc
+        : Number(s.home) > Number(s.away) ? { h: acc.h + 1, a: acc.a } : { h: acc.h, a: acc.a + 1 }), { h: 0, a: 0 });
+      return `${won.h} : ${won.a}`;
+    };
+    // Mensagem abaixo do formulário: erros (depois de tentar salvar) ou o vencedor calculado
+    const feedbackHtml = (ev) => `${submitted && !ev.ok ? alertBox('danger', 'Placar inválido', `<ul>${ev.errors.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, 'alert') : ''}
+          ${ev.ok ? `<p class="field-hint">Vencedor: <strong>${ev.result.winner === 'draw' ? 'empate' : esc(ev.result.winner === 'home' ? home : away)}</strong>${scoring.type === 'sets' ? ` · ${ev.result.home} × ${ev.result.away} em sets` : ''}</p>` : ''}`;
+
+    // Conteúdo da janela: placar, campos (por gols ou por sets) e a mensagem
     const bodyHtml = () => {
       const ev = evaluateResult(input(), scoring, { knockout, strict });
-      const setsWon = scoring.type === 'sets' ? state.sets.reduce((acc, s) => {
-        if (s.home === '' || s.away === '' || Number(s.home) === Number(s.away)) return acc;
-        return Number(s.home) > Number(s.away) ? { h: acc.h + 1, a: acc.a } : { h: acc.h, a: acc.a + 1 };
-      }, { h: 0, a: 0 }) : null;
       const isDraw = scoring.type === 'goals' && state.home !== '' && String(state.home) === String(state.away);
-      const board = scoring.type === 'goals' ? `${state.home === '' ? '–' : esc(state.home)} : ${state.away === '' ? '–' : esc(state.away)}` : `${setsWon.h} : ${setsWon.a}`;
       return `<form id="result-form" class="stack" novalidate>
-        <div class="scoreboard" aria-hidden="true"><span class="scoreboard-team">${esc(home)}</span><span class="scoreboard-score tabular" id="sb-score">${board}</span><span class="scoreboard-team">${esc(away)}</span></div>
+        <div class="scoreboard" aria-hidden="true"><span class="scoreboard-team">${esc(home)}</span><span class="scoreboard-score tabular" id="sb-score">${esc(boardText())}</span><span class="scoreboard-team">${esc(away)}</span></div>
         ${scoring.type === 'goals' ? `<div class="form-grid" style="grid-template-columns:1fr 1fr">
             ${field({ label: `${home} (${scoring.unitLabel})`, id: 'r-home', type: 'number', value: state.home, attrs: 'min="0" inputmode="numeric" data-r="home" data-autofocus' })}
             ${field({ label: `${away} (${scoring.unitLabel})`, id: 'r-away', type: 'number', value: state.away, attrs: 'min="0" inputmode="numeric" data-r="away"' })}
@@ -4386,8 +4369,7 @@ function pageDetail(params) {
             </tbody></table></div>
             ${state.sets.length < maxSets(scoring) ? `<button type="button" class="btn btn-sm" style="margin-top:var(--sp-2)" data-add-set>${icon('plus')}Adicionar set</button>` : ''}
           </fieldset>`}
-        <div aria-live="polite" id="r-feedback">${submitted && !ev.ok ? alertBox('danger', 'Placar inválido', `<ul>${ev.errors.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, 'alert') : ''}
-          ${ev.ok ? `<p class="field-hint">Vencedor: <strong>${ev.result.winner === 'draw' ? 'empate' : esc(ev.result.winner === 'home' ? home : away)}</strong>${scoring.type === 'sets' ? ` · ${ev.result.home} × ${ev.result.away} em sets` : ''}</p>` : ''}</div>
+        <div aria-live="polite" id="r-feedback">${feedbackHtml(ev)}</div>
       </form>`;
     };
 
@@ -4413,17 +4395,11 @@ function pageDetail(params) {
           const needsTb = scoring.type === 'goals' && knockout && scoring.allowDraw;
           if (needsTb && (el.dataset.r === 'home' || el.dataset.r === 'away')) refresh(dlg);
           else {
-            const ev = evaluateResult(input(), scoring, { knockout, strict });
+            // atualiza só a mensagem e o placar, sem redesenhar os campos (o cursor fica onde está)
             const fb = $('#r-feedback');
-            if (fb) fb.innerHTML = `${submitted && !ev.ok ? alertBox('danger', 'Placar inválido', `<ul>${ev.errors.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, 'alert') : ''}${ev.ok ? `<p class="field-hint">Vencedor: <strong>${ev.result.winner === 'draw' ? 'empate' : esc(ev.result.winner === 'home' ? home : away)}</strong>${scoring.type === 'sets' ? ` · ${ev.result.home} × ${ev.result.away} em sets` : ''}</p>` : ''}`;
+            if (fb) fb.innerHTML = feedbackHtml(evaluateResult(input(), scoring, { knockout, strict }));
             const sb = $('#sb-score');
-            if (sb) {
-              if (scoring.type === 'goals') sb.textContent = `${state.home === '' ? '–' : state.home} : ${state.away === '' ? '–' : state.away}`;
-              else {
-                const w2 = state.sets.reduce((acc, s) => (s.home === '' || s.away === '' || Number(s.home) === Number(s.away) ? acc : Number(s.home) > Number(s.away) ? { h: acc.h + 1, a: acc.a } : { h: acc.h, a: acc.a + 1 }), { h: 0, a: 0 });
-                sb.textContent = `${w2.h} : ${w2.a}`;
-              }
-            }
+            if (sb) sb.textContent = boardText();
           }
         });
         body.addEventListener('click', (e) => {
@@ -4478,6 +4454,7 @@ function pageDetail(params) {
     });
   }
 
+  // Janela de edição de um jogo: data, horário, quadra e confronto, com aviso de conflito em tempo real
   function openEdit(matchId) {
     const m = st.byId.get(matchId);
     if (!m) return;
@@ -4545,6 +4522,7 @@ function pageDetail(params) {
     });
   }
 
+  // Baixa a programação como planilha CSV (separada por ponto e vírgula, abre direto no Excel)
   function exportCSV() {
     const rows = [...st.matches].sort((a, b) => a.number - b.number).map((m) => [
       m.number, m.date ? formatDateBR(m.date) : 'Sem horário', m.date ? `${toHHMM(m.start)}-${toHHMM(m.end)}` : '-', m.court ?? '-',
@@ -4562,6 +4540,7 @@ function pageDetail(params) {
     notify('Planilha CSV baixada.');
   }
 
+  // Abas, filtros da programação e os botões de resultado, edição, exportação, impressão e exclusão
   function mount(root) {
     bindTabs(root, (newTab) => {
       // troca de aba sem recarregar a página inteira (mantém o foco na aba)
@@ -4598,6 +4577,7 @@ function pageDetail(params) {
 
 /* ======================================================================
  * REGRAS DOS ESPORTES
+ * Busca sem acentos que destaca o termo encontrado (<mark>).
  * ====================================================================== */
 function highlight(text, term) {
   if (!term) return esc(text);
@@ -4613,14 +4593,17 @@ function highlight(text, term) {
   }
   return out + esc(text.slice(i));
 }
+/* Todo o texto de uma regra, sem acentos, para a busca */
 const ruleText = (r) => normalize([r.body, r.document, ...Object.values(r.sections).flat(), getSport(r.sportId).name].join(' '));
 
+/* Página Regras dos Esportes: busca, filtros, abas e fontes */
 function pageRules() {
   const R = S.rules;
   if (S.query.get('modalidade') && RULES.some((r) => r.sportId === S.query.get('modalidade')) && R.lastQuery !== S.query.get('modalidade')) {
     R.sel = S.query.get('modalidade');
     R.lastQuery = R.sel;
   }
+  // Lista de modalidades filtrada e o detalhe da regra escolhida, com o termo buscado destacado
   const bodyHtml = () => {
     const term = R.q.trim();
     const list = RULES.filter((r) => (R.cat === 'todos' || getSport(r.sportId).category === R.cat) && (!term || ruleText(r).includes(normalize(term))));
@@ -4659,6 +4642,7 @@ function pageRules() {
       </div>
       <div id="rules-body">${bodyHtml()}</div>
     </div>`;
+  // Busca (pula para a aba onde o termo aparece), filtros de categoria e escolha da modalidade
   function mount(root) {
     const refresh = () => {
       withFocus(() => { $('#rules-body').innerHTML = bodyHtml(); });
@@ -4688,10 +4672,10 @@ function pageRules() {
 
 /* ======================================================================
  * ACESSIBILIDADE
+ * Preferências de tema, fonte, contraste, movimento e foco, mais a tabela de contraste calculada ao vivo.
  * ====================================================================== */
 function pageAccessibility() {
   const p = Prefs.data;
-  const theme = p.highContrast ? PALETTE.highContrast : PALETTE[Prefs.resolvedTheme()];
   const pct = Math.round(p.fontScale * 100);
   const html = `${pageHeader('Preferências', 'Acessibilidade', 'Ajuste o ArenaManager ao seu jeito. As escolhas ficam salvas neste navegador e valem para todas as páginas.')}
     <div class="container page-body">
@@ -4718,17 +4702,21 @@ function pageAccessibility() {
         </section>
         <section class="card" aria-labelledby="a-kbd"><h2 id="a-kbd" class="card-title">${icon('keyboard', 20, 'inline-icon')}Navegação por teclado</h2>
           <p class="muted">Todo o site funciona sem mouse. O primeiro <kbd>Tab</kbd> mostra o link “Pular para o conteúdo”.</p>
-          <table class="table"><caption class="visually-hidden">Atalhos de teclado</caption><thead><tr><th scope="col">Tecla</th><th scope="col">Ação</th></tr></thead><tbody>${SHORTCUTS.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>
+          ${shortcutsTable('Atalhos de teclado')}
         </section>
       </div>
       <section class="card" aria-labelledby="a-contrast" style="margin-top:var(--sp-5)"><h2 id="a-contrast" class="card-title">Contraste das cores do tema atual</h2>
         <p class="muted">Calculado ao vivo com a fórmula da WCAG 2.2. Texto precisa de 4,5:1; componentes de interface e foco, de 3:1.</p>
         <div class="table-wrap"><table class="table"><caption class="visually-hidden">Razões de contraste</caption><thead><tr><th scope="col">Uso</th><th scope="col">Amostra</th><th scope="col" class="num">Razão</th><th scope="col">Resultado</th></tr></thead><tbody>
-          ${CONTRAST_PAIRS.filter(([, , min]) => min >= 3).map(([fg, bg, min, label]) => { const r = contrastRatio(theme[fg], theme[bg]); return `<tr><td>${esc(label)}</td><td><span class="contrast-sample" style="color:${theme[fg]};background:${theme[bg]};border-color:${theme.border}">Aa ${theme[fg]}</span></td><td class="num tabular">${r.toFixed(2)}:1</td><td><span class="badge ${r >= min ? 'badge-success' : 'badge-danger'}">${r >= min ? `AA (mín. ${min}:1)` : 'Abaixo'}</span></td></tr>`; }).join('')}
+          ${CONTRAST_PAIRS.map(([fgName, bgName, min, label]) => {
+    const fg = themeColor(fgName); const bg = themeColor(bgName); const r = contrastRatio(fg, bg);
+    return `<tr><td>${esc(label)}</td><td><span class="contrast-sample" style="color:${fg};background:${bg};border-color:${themeColor('border')}">Aa ${fg}</span></td><td class="num tabular">${r.toFixed(2)}:1</td><td><span class="badge ${r >= min ? 'badge-success' : 'badge-danger'}">${r >= min ? `AA (mín. ${min}:1)` : 'Abaixo'}</span></td></tr>`;
+  }).join('')}
         </tbody></table></div>
       </section>
       <div style="margin-top:var(--sp-5)">${alertBox('info', 'Compromisso de acessibilidade', 'O ArenaManager busca atender à WCAG 2.2 nível AA: contraste mínimo, foco visível, alvos de toque de pelo menos 24 px (botões principais com 44 px), rótulos em todos os campos, mensagens de erro descritivas, estrutura de títulos, regiões nomeadas e anúncio de mudanças para leitores de tela. Encontrou uma barreira? Conte pela página de contato.')}</div>
     </div>`;
+  // Cada preferência é salva e a página é redesenhada com o novo visual
   function mount(root) {
     root.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -4747,6 +4735,7 @@ function pageAccessibility() {
 
 /* ======================================================================
  * AJUDA, CONTATO E PÁGINA NÃO ENCONTRADA
+ * Perguntas frequentes (texto da página de ajuda).
  * ====================================================================== */
 const FAQ = [
   ['Como o sistema calcula os horários?', 'Ele monta a grade de cada dia: cada horário tem a duração da partida e o próximo começa depois do intervalo operacional. Horários que cairiam em um descanso são empurrados para depois dele. Em seguida, coloca cada jogo, na ordem das rodadas, no primeiro horário e quadra livres em que as duas equipes já descansaram o tempo de preparação (mais o tempo de troca, se mudarem de quadra) e em que todos os jogos anteriores necessários já terminaram.'],
@@ -4758,6 +4747,7 @@ const FAQ = [
   ['Onde ficam meus dados?', 'No próprio navegador (localStorage). Contas e campeonatos valem só neste computador e navegador; limpar os dados do navegador apaga tudo. A senha não é guardada: guarda-se apenas um código derivado dela (hash PBKDF2).'],
 ];
 
+/* Página Ajuda: perguntas frequentes e primeiros passos */
 function pageHelp() {
   const html = `${pageHeader('Ajuda e documentação', 'Como usar o ArenaManager', 'Perguntas frequentes e a explicação do montador automático.')}
     <div class="container page-body help-layout">
@@ -4772,7 +4762,9 @@ function pageHelp() {
   return { title: 'Ajuda', html };
 }
 
+/* Assuntos do formulário de contato */
 const SUBJECTS = ['Dúvida sobre o montador', 'Problema técnico', 'Acessibilidade', 'Sugestão de melhoria', 'Outro assunto'];
+/* Página Contato: formulário validado; a mensagem fica salva no navegador com um protocolo */
 function pageContact() {
   const f = formState('contact', { name: S.user?.name ?? '', email: S.user?.email ?? '', subject: '', message: '' });
   const html = `${pageHeader('Fale conosco', 'Contato', 'Dúvidas, sugestões ou problemas? Deixe sua mensagem.')}
@@ -4793,6 +4785,7 @@ function pageContact() {
         <ul class="list-plain stack"><li><a href="#/ajuda">Ajuda e documentação</a><span class="muted"> — como funciona o montador e o algoritmo.</span></li><li><a href="#/regras">Regras dos esportes</a><span class="muted"> — dúvidas sobre pontuação e duração.</span></li><li><a href="#/acessibilidade">Acessibilidade</a><span class="muted"> — tema, fonte e atalhos.</span></li></ul>
       </aside>
     </div>`;
+  // Valida e registra a mensagem com um número de protocolo
   function mount(root) {
     root.addEventListener('click', (e) => { if (e.target.closest('[data-action="contact-new"]')) { f.done = null; f.values.subject = ''; f.values.message = ''; rerenderPage(); } });
     const form = $('#contact-form');
@@ -4820,12 +4813,14 @@ function pageContact() {
   return { title: 'Contato', html, mount };
 }
 
+/* Página para endereços que não existem */
 function pageNotFound() {
   return { title: 'Página não encontrada', html: `<div class="container page-body"><div class="empty" style="margin-top:var(--sp-7)">${icon('compass', 48, 'empty-icon')}<h1 style="margin:0">Fora da quadra!</h1><p>Não encontramos esta página. Ela pode ter mudado de endereço.</p><div class="row" style="justify-content:center"><a href="#/" class="btn btn-primary">Ir para o início</a><a href="#/ajuda" class="btn">Ajuda</a></div></div></div>` };
 }
 
 /* ======================================================================
  * ROTEADOR (endereços com #, funcionam abrindo o arquivo direto)
+ * Cada endereço é ligado a uma página; true = só para quem entrou na conta.
  * ====================================================================== */
 const ROUTES = [
   [/^\/$/, pageHome],
@@ -4844,15 +4839,18 @@ const ROUTES = [
   [/^\/contato$/, pageContact],
 ];
 
+/* Página atual e o último endereço desenhado */
 let currentPage = null;
 let lastPath = null;
 
+/* Lê o endereço depois do #: "#/regras?modalidade=futsal" → caminho e parâmetros */
 function parseHash() {
   const raw = decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
   const [path, qs] = raw.split('?');
   return { path: path.startsWith('/') ? path : '/', query: new URLSearchParams(qs || '') };
 }
 
+/* Escolhe a página do endereço atual (pede login nas páginas restritas) */
 function resolvePage() {
   for (const [re, fn, needsAuth] of ROUTES) {
     const m = S.path.match(re);
@@ -4866,14 +4864,17 @@ function resolvePage() {
   return pageNotFound();
 }
 
-/** Desenha a página inteira (cabeçalho + conteúdo + rodapé). */
+/* Título da aba do navegador */
+const setTitle = (page) => { document.title = page.title ? `${page.title} · ArenaManager` : 'ArenaManager'; };
+
+/* Desenha a página inteira (cabeçalho + avisos + conteúdo + rodapé) e liga os eventos dela */
 function renderShell(page) {
-  const app = $('#app');
-  app.innerHTML = `${headerHtml()}${bannersHtml()}<main id="conteudo" tabindex="-1"><div id="page">${page.html}</div></main>${footerHtml()}`;
-  document.title = page.title ? `${page.title} · ArenaManager` : 'ArenaManager';
+  $('#app').innerHTML = `${headerHtml()}${bannersHtml()}<main id="conteudo" tabindex="-1"><div id="page">${page.html}</div></main>${footerHtml()}`;
+  setTitle(page);
   if (page.mount) page.mount($('#page'));
 }
 
+/* Troca de página: limpa o estado antigo, desenha a nova e leva o foco ao conteúdo */
 function route() {
   const { path, query } = parseHash();
   const changed = path !== lastPath;
@@ -4900,7 +4901,7 @@ function rerenderPage() {
   withFocus(() => {
     const page = $('#page');
     page.innerHTML = currentPage.html;
-    document.title = currentPage.title ? `${currentPage.title} · ArenaManager` : 'ArenaManager';
+    setTitle(currentPage);
     if (currentPage.mount) {
       const fresh = page.cloneNode(true); // remove ouvintes antigos
       page.replaceWith(fresh);
@@ -4908,22 +4909,26 @@ function rerenderPage() {
     }
   });
 }
+/* Redesenha tudo (usado quando muda o tema ou o tamanho da fonte) */
 function rerenderAll() {
   currentPage = resolvePage();
   withFocus(() => renderShell(currentPage));
 }
 
+/* Janela com os atalhos de teclado */
 function openShortcuts() {
   openDialog('main-dialog', {
     title: 'Atalhos de teclado',
     description: 'Use o ArenaManager sem mouse.',
-    body: `<table class="table"><caption class="visually-hidden">Atalhos disponíveis</caption><thead><tr><th scope="col">Tecla</th><th scope="col">Ação</th></tr></thead><tbody>${SHORTCUTS.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>
+    body: `${shortcutsTable('Atalhos disponíveis')}
       <p class="muted" style="margin-top:var(--sp-3)">Mais opções na <a href="#/acessibilidade">página de acessibilidade</a>.</p>`,
   });
 }
 
 /* ======================================================================
  * INICIALIZAÇÃO
+ * Aplica as preferências, recupera a sessão, prepara os diálogos e os
+ * eventos que valem para o site todo e desenha a primeira página.
  * ====================================================================== */
 function init() {
   Prefs.apply();
@@ -4940,8 +4945,8 @@ function init() {
     const b = e.target.closest('[data-action]');
     if (!b) return;
     switch (b.dataset.action) {
-      case 'menu': S.menuOpen = !S.menuOpen; withFocus(() => { $('.site-header').outerHTML = headerHtml(); }); break;
-      case 'toggle-theme': Prefs.set({ theme: Prefs.resolvedTheme() === 'dark' ? 'light' : 'dark' }); withFocus(() => { $('.site-header').outerHTML = headerHtml(); }); if (S.path === '/acessibilidade') rerenderPage(); break;
+      case 'menu': S.menuOpen = !S.menuOpen; rerenderHeader(); break;
+      case 'toggle-theme': Prefs.set({ theme: Prefs.resolvedTheme() === 'dark' ? 'light' : 'dark' }); rerenderHeader(); if (S.path === '/acessibilidade') rerenderPage(); break;
       case 'shortcuts': openShortcuts(); break;
       case 'logout': Auth.logout(); S.user = null; S.wizard = null; notify('Você saiu da sua conta.'); go('/'); break;
       case 'toggle-password': {
@@ -4960,7 +4965,7 @@ function init() {
   // atalhos de teclado
   document.addEventListener('keydown', (e) => {
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable;
-    if (e.key === 'Escape' && S.menuOpen) { S.menuOpen = false; $('.site-header').outerHTML = headerHtml(); $('.menu-toggle').focus(); return; }
+    if (e.key === 'Escape' && S.menuOpen) { S.menuOpen = false; rerenderHeader(); $('.menu-toggle').focus(); return; }
     if ($$('dialog[open]').length) return;
     if (e.key === '?' && !typing) { e.preventDefault(); openShortcuts(); }
     if (e.key === '/' && !typing) { const s = $('[data-search]'); if (s) { e.preventDefault(); s.focus(); } }
@@ -4968,14 +4973,15 @@ function init() {
     if (e.altKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); $('[data-action="toggle-theme"]').click(); }
   });
 
+  // Com o tema "Do sistema", acompanha a troca de claro/escuro do computador
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     if (mq.addEventListener) mq.addEventListener('change', () => { if (Prefs.data.theme === 'system') { Prefs.apply(); rerenderAll(); } });
   }
+  // Cada mudança no endereço (#/...) troca a página
   window.addEventListener('hashchange', route);
   route();
 }
-
 
 /* Inicia a aplicação no navegador */
 if (typeof document !== 'undefined' && document.getElementById('app')) {

@@ -80,11 +80,45 @@ Contraste mínimo de 4,5:1 nos textos dos três temas (ex.: texto principal 15,7
 | `← →` | Trocar de aba |
 | `Esc` | Fechar diálogos e o menu |
 
+## Construção passo a passo
+
+1. **Tema e problema.** O tema escolhido foi esporte. O problema: montar a tabela de um campeonato à mão gera equipe em duas quadras ao mesmo tempo, jogo no horário do almoço e falta de tempo descoberta só no dia.
+2. **Planejamento.** Um documento de requisitos definiu o montador em 5 etapas, as 10 modalidades, os 6 formatos, as regras oficiais, a acessibilidade, o login e o contato. Antes das telas foram definidos o nome, o logotipo, a paleta, as fontes e o algoritmo.
+3. **Algoritmo primeiro.** Confrontos, grade de horários, distribuição nas quadras, capacidade, sugestões, placar e classificação foram escritos separados da interface e testados com 79 testes automáticos (Node.js + Vitest).
+4. **Primeira versão em React.** Usava React, Vite e um servidor Express para o login. Funcionava, mas tinha dezenas de arquivos, precisava de instalação e ficava com a tela branca ao abrir o `index.html` com dois cliques.
+5. **Reescrita em HTML, CSS e JavaScript puro.** O site virou 4 arquivos, sem bibliotecas. O algoritmo foi aproveitado e os 79 testes continuaram passando. As rotas passaram a usar `#` para funcionar via `file://`, e as contas passaram a ficar no `localStorage` com senha em hash PBKDF2.
+6. **`index.html`.** Estrutura mínima: metadados, fontes, link “Pular para o conteúdo”, `<main>` onde as páginas são desenhadas, região de notificações, dois `<dialog>` e um script que aplica o tema salvo antes de a página aparecer.
+7. **`style.css`.** Primeiro as variáveis (cores dos 3 temas, fontes, espaçamentos, sombras, animações); depois a base e o foco; os componentes (botões, campos, cartões, selos, abas, tabelas, diálogos, notificações); as páginas; o layout para celular; a impressão; a redução de animações; e o movimento ao passar o mouse (só em aparelhos com mouse).
+8. **`app.js`.** Em seções, na ordem de dependência: ícones e ilustrações SVG → domínio (modalidades, formatos, algoritmo, validação de placar, classificação) → armazenamento (`localStorage`) → autenticação → roteador por `#` → componentes → as 14 páginas → inicialização.
+9. **Testes no navegador.** Um roteiro Playwright (Python) abre o Chrome, age como usuário e confere 29 situações (cadastro, login, montador, resultados, regras, acessibilidade, celular) sem erros no console. Os testes acharam e corrigiram: rolagem lateral nas Regras no celular, nome não preenchido no Contato e o primeiro Tab não chegando ao “Pular para o conteúdo”.
+10. **Publicação no GitHub** (terminal do VS Code, dentro da pasta):
+    ```
+    git init
+    git add .
+    git commit -m "ArenaManager: versão em HTML, CSS e JS"
+    git branch -M main
+    git remote add origin https://github.com/koth-ia/ProjetoFinalDI.git
+    git push -u origin main
+    ```
+    Cada mudança depois disso (como o movimento nos cartões de modalidades) foi enviada com `git add .`, `git commit -m "..."` e `git push`.
+11. **Limpeza do código.** Partes repetidas viraram funções únicas (selos de status, tabela de atalhos, placar da janela de resultado, ordenação por horário, período por extenso, mensagens de erro dos formulários). A tabela de contraste passou a ler as cores direto do `style.css` em vez de repeti-las no `app.js`, os ícones ficaram em um formato mais curto, regras de CSS duplicadas foram unidas e as sem uso foram removidas. Cada bloco dos três arquivos ganhou um comentário dizendo o que faz. Para garantir que nada mudou, o site antigo e o novo foram comparados elemento por elemento (estilo calculado, texto e ícones) em 40 telas diferentes, além dos 79 testes do algoritmo e das 29 verificações no navegador.
+
+## Ferramentas e IAs usadas
+
+- **IA:** Claude (modelo Claude Opus 5.5, da Anthropic), pelo claude.ai: ideias, requisitos, código do algoritmo e das páginas, testes, prints, ajuda com o Git e redação do relatório.
+- **Editor e terminal:** Visual Studio Code com PowerShell.
+- **Versionamento:** Git e GitHub.
+- **Navegador:** Google Chrome.
+- **Testes:** Playwright para Python (navegador) e Node.js + Vitest (algoritmo).
+- **Recursos visuais:** ícones no estilo Lucide (ISC), fontes Barlow e Barlow Condensed (Google Fonts, OFL), ilustrações SVG originais.
+- **Primeira versão (substituída):** React 18, Vite e Express.
+
 ## Referências
 
 - Regras oficiais: FIVB (https://www.fivb.com/), IFAB (https://theifab.com/laws), FIFA Futsal (https://www.fifa.com/news/the-rules-of-futsal-explained), FIBA (https://www.fiba.basketball/), IHF (https://www.ihf.info/), ITF (https://www.itftennis.com/), BWF (https://corporate.bwfbadminton.com/), ITTF (https://www.ittf.com/handbook/). Os links por modalidade estão na página Regras do site.
-- WCAG 2.2: https://www.w3.org/TR/WCAG22/
-- Heurísticas de Nielsen: https://www.nngroup.com/articles/ten-usability-heuristics/
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/ · Contraste mínimo: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html · WebAIM: https://webaim.org/articles/contrast/
+- Heurísticas de Nielsen: https://www.nngroup.com/articles/ten-usability-heuristics/ · UX: https://www.nngroup.com/articles/definition-user-experience/
+- Psicologia das cores: Labrecque e Milne (2012), Journal of the Academy of Marketing Science 40, 711–727, https://link.springer.com/doi/10.1007/s11747-010-0245-y
 - Ícones: Lucide (licença ISC), https://lucide.dev · Fontes: Barlow (SIL Open Font License), https://fonts.google.com/specimen/Barlow
 - As ilustrações das quadras são originais, desenhadas em SVG dentro do `app.js`.
 - Desenvolvido com apoio do Claude (Anthropic).
